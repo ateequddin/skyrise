@@ -1,0 +1,47 @@
+[
+  {
+    "number": "01",
+    "title": "Residential House Construction",
+    "description": "Thoughtful home construction shaped around your site, priorities and the way you want to live."
+  },
+  {
+    "number": "02",
+    "title": "Villa Construction",
+    "description": "A considered approach to building individual villas, from early planning through construction."
+  },
+  {
+    "number": "03",
+    "title": "Commercial Construction",
+    "description": "Construction support for commercial spaces, with project decisions guided by your requirements."
+  },
+  {
+    "number": "04",
+    "title": "Renovation & Remodelling",
+    "description": "Rework an existing property with a clear brief, thoughtful coordination and practical planning."
+  },
+  {
+    "number": "05",
+    "title": "Civil Engineering",
+    "description": "Civil engineering services considered in the context of your site and project scope."
+  },
+  {
+    "number": "06",
+    "title": "Structural Work",
+    "description": "Structural work coordinated with the wider requirements of your construction project."
+  },
+  {
+    "number": "07",
+    "title": "Architectural Planning & Design",
+    "description": "Architectural planning and design support to bring project ideas into a clear direction."
+  },
+  {
+    "number": "08",
+    "title": "Interior Works",
+    "description": "Interior works planned as part of the complete character and function of your space."
+  },
+  {
+    "number": "09",
+    "title": "Government & Institutional Projects",
+    "description": "Construction services for government and institutional project requirements."
+  }
+]

@@ -1,0 +1,45 @@
+:root {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--ivory);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  --ink: #080808;
+  --ivory: #F8E9CC;
+  --paper: #FFFFFF;
+  --gold: #B47A12;
+  --muted: #5F5A52;
+  --rule: rgba(8, 8, 8, .16);
+  --serif: 'Cinzel', Georgia, serif;
+  --sans: 'Montserrat', Arial, sans-serif;
+  --font-display: var(--serif);
+  --font-body: var(--sans);
+  --type-caption: .6875rem;
+  --type-body: .875rem;
+  --type-lead: 1.125rem;
+  --type-section: clamp(2rem, 4.4vw, 4.125rem);
+  --type-display: clamp(2.5rem, 6vw, 6.25rem);
+  --content-max: 1440px;
+  --page-gutter: clamp(20px, 6.5vw, 96px);
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --ratio-landscape: 4 / 3;
+  --ratio-portrait: 4 / 5;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-height: 100vh; }
+button, input, select, textarea { font: inherit; }
+button, a { color: inherit; }
+button { cursor: pointer; }
+img, video { max-width: 100%; }
+::selection { color: var(--paper); background: var(--gold); }

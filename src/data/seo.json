@@ -1,0 +1,66 @@
+{
+  "name": "The Sky Rise Constructions",
+  "descriptor": "Builders & Developers",
+  "telephone": "+91 91212 59407",
+  "address": {
+    "streetAddress": "Pillar no 209, MQ SPLENDOR, Unit no: 305, 3rd Floor, Rajendra Nagar Road, Upperpally",
+    "addressLocality": "Hyderabad",
+    "addressRegion": "Telangana",
+    "postalCode": "500048",
+    "addressCountry": "IN"
+  },
+  "logoPath": "/assets/skyrise-logo-header.png",
+  "socialImagePath": "/assets/social-preview.jpg",
+  "pages": {
+    "/": {
+      "name": "Home",
+      "title": "The Sky Rise Constructions | Home Builders in Hyderabad",
+      "description": "The Sky Rise Constructions offers residential, villa and commercial construction, planning and design coordination in Hyderabad. Request a site visit."
+    },
+    "/about": {
+      "name": "About",
+      "title": "About The Sky Rise Constructions | Builders in Hyderabad",
+      "description": "Learn about The Sky Rise Constructions, a Hyderabad construction and development partner for residential, villa and commercial projects."
+    },
+    "/services": {
+      "name": "Services",
+      "title": "Construction Services in Hyderabad | The Sky Rise Constructions",
+      "description": "Explore residential house, villa and commercial construction, renovation, engineering, architectural planning and interior works in Hyderabad."
+    },
+    "/projects": {
+      "name": "Projects",
+      "title": "Construction Projects | The Sky Rise Constructions",
+      "description": "Explore verified construction work from The Sky Rise Constructions. Project details are published only after confirmation and approval."
+    },
+    "/contact": {
+      "name": "Contact",
+      "title": "Contact & Site Visit | The Sky Rise Constructions Hyderabad",
+      "description": "Contact The Sky Rise Constructions in Hyderabad to discuss residential, villa, commercial or renovation requirements and request a site visit."
+    },
+    "/construction-guide": {
+      "name": "Construction Guide",
+      "title": "Home Construction Planning Guide | The Sky Rise Constructions",
+      "description": "A practical guide to planning a home build, from plot and design decisions to construction reviews and handover."
+    },
+    "/faqs": {
+      "name": "FAQs",
+      "title": "Construction FAQs | The Sky Rise Constructions",
+      "description": "Find general guidance on construction costs, planning, approvals, materials, project timelines and site visits."
+    },
+    "/construction-cost-estimator": {
+      "name": "Construction Cost Estimator",
+      "title": "Construction Cost Estimator | The Sky Rise Constructions",
+      "description": "Organise location, area, scope and specification requirements for a project discussion. This tool does not provide a construction price."
+    },
+    "/home-configurator": {
+      "name": "Home Configurator",
+      "title": "Home Requirement Configurator | The Sky Rise Constructions",
+      "description": "Organise your home, room, floor, area, style and feature requirements into an editable project brief."
+    }
+  },
+  "notFound": {
+    "name": "Page Not Found",
+    "title": "Page Not Found | The Sky Rise Constructions",
+    "description": "The requested page could not be found."
+  }
+}
