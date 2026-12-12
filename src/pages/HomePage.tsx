@@ -1,256 +1,218 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from '../router'
-import { services, projects } from '../data'
+import { constructionCategories, constructionCategoryLabels, type ConstructionCategory } from '../data/constructionPricing'
+import { services } from '../data'
 import { faqs } from '../data/faqs'
+import { ArchitecturalCarousel } from '../components/ArchitecturalCarousel'
+import { EnquiryForm } from '../components/EnquiryForm'
+import seo from '../data/seo.json'
+import { FounderIntroduction } from '../components/FounderIntroduction'
+import { HomePhotoGallery } from '../components/HomePhotoGallery'
 import { ArrowIcon, PageShell } from '../components/SiteLayout'
 
-const approachSteps = [
-  {
-    number: '01',
-    title: 'Understand the brief',
-    copy: 'Clarify the intended use, priorities and site context before shaping the next decisions.',
-  },
-  {
-    number: '02',
-    title: 'Plan with intention',
-    copy: 'Develop the architectural brief and coordinate design input around the project requirements.',
-  },
-  {
-    number: '03',
-    title: 'Coordinate the work',
-    copy: 'Bring architectural, structural and building-services information into the wider project scope.',
-  },
-  {
-    number: '04',
-    title: 'Prepare for delivery',
-    copy: 'Consider materials, approvals, procurement and sequencing with the responsible professionals.',
-  },
-  {
-    number: '05',
-    title: 'Build and review',
-    copy: 'Carry agreed decisions into execution and review completed work against the agreed scope.',
-  },
+const processSteps = [
+  { number: '01', title: 'Raise a Request', description: 'Tell us what you are planning and where the project is located.' },
+  { number: '02', title: 'Meet Our Expert', description: 'Discuss your brief, priorities and questions with our team.' },
+  { number: '03', title: 'Book with Us', description: 'Confirm the proposed scope and next steps before proceeding.' },
+  { number: '04', title: 'Review Design', description: 'Consider design decisions and project requirements together.' },
+  { number: '05', title: 'Track & Transact', description: 'Stay informed through agreed project updates and transactions.' },
+  { number: '06', title: 'Settle In', description: 'Review the agreed work and handover details as the project concludes.' },
 ]
 
-const guideTopics = [
-  ['01', 'Plot and built-up area'],
-  ['02', 'Architectural design'],
-  ['03', 'Construction stages'],
-  ['04', 'Materials and budget preparation'],
-  ['05', 'Common construction mistakes'],
-]
+const homeServiceExclusions = new Set(['Villa Construction', 'Civil Engineering', 'Structural Work'])
+const homeServiceImages: Record<string, string> = {
+  'Residential House Construction': 'https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/Residential.png',
+  'Commercial Construction': 'https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/Commercial.png',
+  'Renovation & Remodelling': 'https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/Renovation.png',
+  'Architectural Planning & Design': 'https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/Architectural%20Design.png',
+  'Interior Works': 'https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/Interior%20Design.png',
+  'Government & Institutional Projects': 'https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/Govt.png',
+}
+const homeServices = services
+  .filter((service) => !homeServiceExclusions.has(service.title))
+  .map((service, index) => ({
+    ...service,
+    displayNumber: String(index + 1).padStart(2, '0'),
+    image: homeServiceImages[service.title],
+  }))
 
-const faqPreviewQuestions = new Set([
-  'How much does it cost to build a home?',
-  'What should I decide before starting a floor plan?',
-  'What happens after I request a site visit?',
+const faqsToShow = new Set([
+  'What should I prepare before discussing a new home?',
+  'What happens after I prepare an enquiry?',
+  'Does the cost estimator provide a construction quote?',
 ])
+const faqPreview = faqs.filter((item) => faqsToShow.has(item.question))
 
-const faqPreview = faqs.filter((item) => faqPreviewQuestions.has(item.question))
+const resources = [
+  {
+    index: '01',
+    type: 'THE HOMEOWNER’S FIELD GUIDE',
+    title: 'Planning a home construction project',
+    description: 'A practical guide to plot information, design decisions, construction planning and handover.',
+    to: '/construction-guide',
+    link: 'Read the planning guide',
+  },
+  {
+    index: '02',
+    type: 'HOME REQUIREMENTS',
+    title: 'Choosing the right home layout',
+    description: 'Gather household needs and preferences before discussing a design with qualified professionals.',
+    to: '/home-configurator',
+    link: 'Build your home brief',
+  },
+]
+
+function focusHomeEnquiry() {
+  const form = document.getElementById('home-enquiry-form')
+  if (!form) return
+
+  form.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    block: 'center',
+  })
+  window.requestAnimationFrame(() => form.querySelector<HTMLElement>('.conversation-step h3')?.focus({ preventScroll: true }))
+}
 
 export function HomePage() {
-  const [motionAllowed, setMotionAllowed] = useState(false)
-
-  useEffect(() => {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const narrowScreen = window.matchMedia('(max-width: 760px)')
-    const dataSaver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
-    let motionTimer = 0
-    const updatePreference = () => {
-      window.clearTimeout(motionTimer)
-      const canPlayMotion = !reducedMotion.matches && !narrowScreen.matches && !dataSaver
-      if (!canPlayMotion) {
-        setMotionAllowed(false)
-        return
-      }
-      motionTimer = window.setTimeout(() => setMotionAllowed(true), 1200)
-    }
-    updatePreference()
-    reducedMotion.addEventListener('change', updatePreference)
-    narrowScreen.addEventListener('change', updatePreference)
-    return () => {
-      window.clearTimeout(motionTimer)
-      reducedMotion.removeEventListener('change', updatePreference)
-      narrowScreen.removeEventListener('change', updatePreference)
-    }
-  }, [])
+  const [estimatorCategory, setEstimatorCategory] = useState<ConstructionCategory | ''>('')
+  const estimatorPath = estimatorCategory
+    ? `/construction-cost-estimator?category=${encodeURIComponent(estimatorCategory)}`
+    : '/construction-cost-estimator'
 
   return (
     <PageShell className="home-page">
-      <section className={`home-hero${motionAllowed ? ' has-motion' : ''}`} aria-labelledby="home-hero-heading">
-        <picture className="hero-visual">
-          <source media="(max-width: 760px)" srcSet="/assets/hero-aerial-poster-mobile.jpg" />
-          <img
-            className="hero-poster"
-            src="/assets/hero-aerial-poster-urban.jpg"
-            alt="Aerial view of a multistorey construction site. Illustrative footage, not a Sky Rise project."
-            fetchPriority="high"
-            decoding="async"
-          />
-        </picture>
-        {motionAllowed && (
-          <video className="hero-video" muted autoPlay loop playsInline preload="none" poster="/assets/hero-aerial-poster-urban.jpg" aria-hidden="true">
-            <source src="/assets/hero-aerial-construction-urban.mp4" type="video/mp4" />
-          </video>
-        )}
-        <div className="hero-shade" />
+      <section className="home-hero" aria-labelledby="home-hero-heading">
         <div className="hero-copy">
-          <p className="eyebrow eyebrow-light">BUILDERS &amp; DEVELOPERS <span>·</span> HYDERABAD</p>
-          <h1 id="home-hero-heading">
-            <span className="hero-title-line">Building with precision.</span>
-            <span className="hero-title-line">Designed to <em>last.</em></span>
-          </h1>
-          <div className="hero-description">
-            <p>Thoughtfully planned construction, considered design and dependable execution for residential and commercial spaces.</p>
-            <div className="hero-actions">
-              <Link className="button button-light" to="/contact#site-visit">Request a site visit <ArrowIcon /></Link>
-              <Link className="hero-secondary" to="/services">Explore our services <ArrowIcon /></Link>
-            </div>
-          </div>
+          <p className="eyebrow">{seo.descriptor.toUpperCase()} <span>·</span> {seo.profile.location.toUpperCase()}</p>
+          <h1 id="home-hero-heading">Build your <em>dream home</em> in Hyderabad</h1>
+          <p className="hero-description">
+            {seo.name} works with homeowners and landowners in Hyderabad on house construction, residential construction, villa construction and commercial construction. Planning and design discussions begin with the site, intended use and project requirements.
+          </p>
+          <button className="button button-dark hero-project-cta" onClick={focusHomeEnquiry} type="button">DISCUSS YOUR PROJECT <ArrowIcon /></button>
+          <p className="hero-detail"><span>{seo.profile.location}</span><span aria-hidden="true">·</span><span>Residential · Villa · Commercial</span></p>
         </div>
-        <p className="hero-image-note">Illustrative aerial footage · Not a Sky Rise project</p>
-        <a className="hero-credit" href="https://www.pexels.com/video/drone-footage-of-multistory-buildings-under-construction-14054971/" target="_blank" rel="noreferrer">Footage: utopia 36 / Pexels</a>
-        <a className="hero-scroll" href="#home-introduction"><span>Scroll to discover</span><span aria-hidden="true">↓</span></a>
-      </section>
-
-      <section className="home-intro section-pad" id="home-introduction" aria-labelledby="home-intro-heading">
-        <div className="home-intro-marker">
-          <p className="section-marker"><span>01</span> / A BUILDING PARTNER</p>
-          <p className="home-intro-index">Hyderabad<br />Telangana, India</p>
-        </div>
-        <div className="home-intro-copy">
-          <p className="eyebrow">A THOUGHTFUL BUILDING PARTNER</p>
-          <h2 id="home-intro-heading">Building spaces<br />with <em>purpose.</em></h2>
-          <div className="home-intro-detail">
-            <p className="home-intro-lead">A good build begins with understanding what matters to you, your project and the place it will become.</p>
-            <div>
-              <p>The Sky Rise Constructions brings planning, design coordination and construction together for residential, villa and commercial projects in Hyderabad.</p>
-              <Link className="underlined-link" to="/about">Discover our approach <ArrowIcon /></Link>
+        <div className="home-hero-visual">
+          <figure className="home-hero-image">
+            <img
+              alt="Illustrative scene of a family viewing a planned modern home; not a verified Sky Rise project"
+              decoding="async"
+              fetchPriority="high"
+              src="https://github.com/ateequddin/hello-world/blob/master/Hopeful%20Family%20Home%20Blueprint%20Sunset.jpg?raw=true"
+            />
+            <figcaption>Illustrative image · Not a verified Sky Rise project</figcaption>
+          </figure>
+          <aside className="home-hero-enquiry" aria-labelledby="home-enquiry-heading">
+            <div className="home-hero-enquiry-heading">
+              <p className="eyebrow">A FIRST STEP</p>
+              <h2 id="home-enquiry-heading">LET'S DISCUSS YOUR PROJECT</h2>
+              <p>Tell us a little about what you're planning. We'll guide you through the next steps.</p>
             </div>
-          </div>
+            <EnquiryForm id="home-enquiry-form" ariaLabelledBy="home-enquiry-heading" className="home-hero-enquiry-form" />
+          </aside>
         </div>
       </section>
 
-      <section className="home-services section-pad" id="home-services" aria-labelledby="home-services-heading">
-        <div className="home-services-intro">
-          <p className="eyebrow eyebrow-light">02 / OUR EXPERTISE</p>
-          <h2 id="home-services-heading">Work shaped<br />around <em>your brief.</em></h2>
-          <p>From a new family home to the careful renewal of an existing space, explore the services we offer.</p>
-          <Link className="button button-outline-light" to="/services">View all services <ArrowIcon /></Link>
-        </div>
-        <nav className="home-service-list" aria-label="Construction services">
-          {services.map((service) => (
-            <Link className="home-service-row" key={service.number} to={`/services?focus=${encodeURIComponent(service.title)}`}>
-              <span>{service.number}</span>
-              <span className="home-service-copy"><strong>{service.title}</strong><small>{service.description}</small></span>
-              <ArrowIcon />
+      <ArchitecturalCarousel onEnquiryClick={focusHomeEnquiry} />
+
+      <FounderIntroduction
+        ctaLabel="DISCUSS YOUR PROJECT"
+        description={seo.profile.founder.shortBio}
+        eyebrow="THE PEOPLE BEHIND SKY RISE"
+        name={seo.profile.founder.name}
+        onEnquiryClick={focusHomeEnquiry}
+        title="A conversation built on understanding."
+      />
+
+      <section aria-label="Construction services" className="home-services">
+        <div className="home-service-grid">
+          {homeServices.map((service) => (
+            <Link className="home-service-card" key={service.number} to={`/services?focus=${encodeURIComponent(service.title)}`}>
+              <span className="service-symbol" aria-hidden="true">{service.displayNumber}</span>
+              <span className="home-service-thumb">
+                <HomeServiceImage
+                  alt={`Illustrative reference image for ${service.title}; not a Sky Rise project`}
+                  src={service.image}
+                />
+              </span>
+              <span className="home-service-card-copy">
+                <strong>{service.title}</strong>
+                <span>Explore service <ArrowIcon /></span>
+              </span>
             </Link>
           ))}
-        </nav>
+        </div>
+        <p className="home-service-disclaimer">Illustrative reference images · Not verified Sky Rise projects</p>
       </section>
 
-      <section className="home-founder section-pad" aria-labelledby="founder-heading">
-        <figure className="founder-portrait">
-          <img src="/assets/founder-portrait-optimized.jpg" alt="Portrait of the founder of The Sky Rise Constructions" width="1200" height="1600" loading="lazy" decoding="async" />
-          <figcaption>Founder · The Sky Rise Constructions</figcaption>
+      <section aria-labelledby="home-estimator-heading" className="home-estimator section-pad">
+        <div className="home-estimator-copy">
+          <p className="eyebrow">03 / PROJECT PLANNING TOOL</p>
+          <h2 id="home-estimator-heading">A clearer brief.<br /><em>A better conversation.</em></h2>
+          <p>Organise the location, area, scope and preferences you already know. The existing tool creates a project summary for discussion, not a confirmed construction price.</p>
+          <Link className="button button-dark" to={estimatorPath}>Estimate Your Project <ArrowIcon /></Link>
+        </div>
+        <div className="home-estimator-preview">
+          <div className="home-estimator-preview-header">
+            <span>PROJECT OUTLINE</span>
+            <span>01—04</span>
+          </div>
+          <fieldset className="home-estimator-type-select">
+            <legend>What kind of project are you planning?</legend>
+            {constructionCategories.map((category) => (
+              <label className={estimatorCategory === category ? 'is-selected' : ''} key={category}>
+                <input
+                  checked={estimatorCategory === category}
+                  name="home-estimator-category"
+                  onChange={() => setEstimatorCategory(category)}
+                  type="radio"
+                  value={category}
+                />
+                <span>{constructionCategoryLabels[category]}</span>
+              </label>
+            ))}
+          </fieldset>
+          <ol>
+            <li><span>01</span><div><strong>Project context</strong><small>Location and plot area</small></div></li>
+            <li><span>02</span><div><strong>Building scope</strong><small>Area and number of floors</small></div></li>
+            <li><span>03</span><div><strong>Project type</strong><small>Construction and finishing needs</small></div></li>
+            <li><span>04</span><div><strong>Review your brief</strong><small>Edit details before sharing</small></div></li>
+          </ol>
+          <p aria-live="polite" className="home-estimator-disclaimer">
+            {estimatorCategory ? `${constructionCategoryLabels[estimatorCategory]} selected · NO VERIFIED RATES CONFIGURED` : 'NO VERIFIED RATES CONFIGURED · NO QUOTATION GENERATED'}
+          </p>
+        </div>
+      </section>
+
+      <section className="home-excellence" aria-labelledby="home-excellence-heading">
+        <figure className="excellence-image">
+          <img src="https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=1500&q=85" alt="Architectural reference showing considered lines and natural materials" loading="lazy" decoding="async" />
+          <figcaption>Illustrative architectural photography · Not a Sky Rise project</figcaption>
         </figure>
-        <div className="founder-copy">
-          <p className="eyebrow">03 / A PERSONAL INTRODUCTION</p>
-          <h2 id="founder-heading">A considered<br /><em>approach to building.</em></h2>
-          <p className="founder-copy-text">Thoughtful construction begins by understanding the people, place and priorities behind every project.</p>
-          <p className="founder-copy-note">A conversation with the founder is a good place to begin shaping your project brief.</p>
-          <Link className="underlined-link" to="/about">Meet the company <ArrowIcon /></Link>
+        <div className="excellence-intro">
+          <p className="eyebrow eyebrow-light">04 / A THOUGHTFUL STANDARD</p>
+          <h2 id="home-excellence-heading">Thoughtful decisions.<br /><em>Meaningful details.</em></h2>
+          <p>Our approach is grounded in the project brief and the people behind it. Clear scope and careful coordination help keep the work purposeful.</p>
+          <Link className="underlined-link light-link" to="/about">Our working approach <ArrowIcon /></Link>
         </div>
-      </section>
-
-      <section className="home-projects section-pad" aria-labelledby="home-projects-heading">
-        <div className="home-projects-header">
-          <p className="eyebrow">04 / SELECTED WORK</p>
-          <p className="section-marker">A PORTFOLIO, WITH INTEGRITY</p>
-        </div>
-        <div className="home-projects-body">
-          <div className="home-projects-title">
-            <h2 id="home-projects-heading">Built work<br />deserves the<br /><em>right story.</em></h2>
-          </div>
-          {projects.length > 0 ? (
-            <div className="home-project-grid">
-              {projects.slice(0, 3).map((project) => {
-                const image = project.images?.[0]
-                return (
-                  <Link className="home-project-item" key={project.slug} to={`/projects/${project.slug}`}>
-                    {image && <img src={image.src} alt={image.alt} loading="lazy" />}
-                    {(project.category || project.location) && <span className="home-project-meta">{[project.category, project.location].filter(Boolean).join(' · ')}</span>}
-                    <h3>{project.title}</h3>
-                    <ArrowIcon />
-                  </Link>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="home-portfolio-note">
-              <span className="portfolio-rule" />
-              <p>We share completed work only when its details and photography are confirmed. The portfolio is being prepared; no illustrative imagery is presented as a Sky Rise project.</p>
-              <div className="home-project-links">
-                <Link className="underlined-link" to="/projects">Visit the projects page <ArrowIcon /></Link>
-                <Link className="underlined-link" to="/contact#site-visit">Discuss your project <ArrowIcon /></Link>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="home-approach section-pad" aria-labelledby="home-approach-heading">
-        <div className="home-approach-intro">
-          <div>
-            <p className="eyebrow">05 / OUR WORKING APPROACH</p>
-            <h2 id="home-approach-heading">Clarity at<br />every <em>stage.</em></h2>
-          </div>
-          <div className="home-approach-summary">
-            <p>A considered framework, shaped around each project’s scope—not a fixed promise.</p>
-            <Link className="underlined-link" to="/about">How we work <ArrowIcon /></Link>
-          </div>
-        </div>
-        <ol className="home-approach-list">
-          {approachSteps.map((step) => (
-            <li key={step.number}>
-              <span className="home-approach-number">{step.number}</span>
-              <div><h3>{step.title}</h3><p>{step.copy}</p></div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="home-guide section-pad" aria-labelledby="home-guide-heading">
-        <div className="home-guide-intro">
-          <div className="home-guide-copy">
-            <p className="eyebrow">06 / THE HOMEOWNER’S FIELD GUIDE</p>
-            <h2 id="home-guide-heading">Plan with clarity.<br /><em>Build with confidence.</em></h2>
-          </div>
-          <div className="home-guide-summary">
-            <p>A practical introduction to the connected decisions that shape a home build—from understanding your plot to preparing for handover.</p>
-            <Link className="button button-dark" to="/construction-guide">Explore the planning guide <ArrowIcon /></Link>
-          </div>
-        </div>
-        <div className="home-guide-index" aria-label="Topics in the construction planning guide">
-          <p className="section-marker">A FEW PLACES TO BEGIN</p>
-          {guideTopics.map(([number, topic]) => (
-            <Link key={number} to="/construction-guide">
-              <span>{number}</span><strong>{topic}</strong><ArrowIcon />
-            </Link>
-          ))}
+        <div className="excellence-themes">
+          <article><span>01</span><div><h3>Thoughtful planning</h3><p>Begin with the site, the intended use and the needs of the people who will use the space.</p></div></article>
+          <article><span>02</span><div><h3>Quality-focused execution</h3><p>Keep agreed scope and project decisions in view as the work progresses.</p></div></article>
+          <article><span>03</span><div><h3>Clear communication</h3><p>Make room for questions, documented decisions and open conversations.</p></div></article>
+          <article><span>04</span><div><h3>Design-led thinking</h3><p>Coordinate design input with practical project requirements and site context.</p></div></article>
+          <Link className="excellence-project-link" to="/projects"><span>Verified work, shared with care</span><ArrowIcon /></Link>
         </div>
       </section>
 
       <section className="home-faq section-pad" aria-labelledby="home-faq-heading">
         <div className="home-faq-heading">
-          <p className="eyebrow eyebrow-light">07 / QUESTIONS BEFORE YOU BUILD</p>
+          <p className="eyebrow eyebrow-light">05 / QUESTIONS BEFORE YOU BUILD</p>
           <h2 id="home-faq-heading">A good plan<br />starts with <em>questions.</em></h2>
-          <p>Clear answers can help you prepare the next conversation. These are general pointers; confirm project-specific matters with qualified professionals.</p>
+          <p>General guidance can help prepare the next conversation. Confirm project-specific matters with qualified professionals.</p>
           <Link className="underlined-link light-link" to="/faqs">Browse all construction FAQs <ArrowIcon /></Link>
         </div>
         <div className="home-faq-list">
           {faqPreview.map((item, index) => (
-            <details key={item.question} className="home-faq-item" open={index === 0}>
+            <details key={item.question} className="home-faq-item">
               <summary><span>{String(index + 1).padStart(2, '0')}</span><strong>{item.question}</strong><span className="home-faq-mark" aria-hidden="true">+</span></summary>
               <p>{item.answer}</p>
             </details>
@@ -258,29 +220,79 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="home-enquiry section-pad" aria-labelledby="home-enquiry-heading">
-        <div>
-          <p className="eyebrow">08 / START WITH YOUR REQUIREMENT</p>
-          <h2 id="home-enquiry-heading">What are you<br /><em>planning to build?</em></h2>
+      <section className="home-insights section-pad" aria-labelledby="home-insights-heading">
+        <div className="insights-heading">
+          <div>
+            <p className="eyebrow">06 / THE RESOURCE DESK</p>
+            <h2 id="home-insights-heading">Ideas for a more<br /><em>considered start.</em></h2>
+          </div>
+          <p>Practical resources from the Sky Rise planning library—no invented articles or publication claims.</p>
         </div>
-        <div className="home-enquiry-action">
-          <p>The project enquiry begins with what you need—then helps you share the details that matter. Your answers stay in the page while you complete the form, then open as a WhatsApp draft for you to review.</p>
-          <Link className="button button-dark" to="/contact#site-visit">Start your project enquiry <ArrowIcon /></Link>
+        <div className="insights-grid">
+          {resources.map((resource) => (
+            <article className="insight-item" key={resource.index}>
+              <span>{resource.index} <i /> {resource.type}</span>
+              <h3>{resource.title}</h3>
+              <p>{resource.description}</p>
+              <Link className="underlined-link" to={resource.to}>{resource.link} <ArrowIcon /></Link>
+            </article>
+          ))}
         </div>
       </section>
 
-      <section className="home-final" aria-labelledby="home-final-heading">
-        <figure className="home-final-image">
-          <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=80" alt="Illustrative contemporary interior with natural light; not a Sky Rise project" loading="lazy" />
-          <figcaption>Illustrative architectural photography · Not a Sky Rise project</figcaption>
-        </figure>
-        <div className="home-final-copy">
-          <p className="eyebrow eyebrow-light">THE SKY RISE CONSTRUCTIONS · HYDERABAD</p>
-          <h2 id="home-final-heading">Your next project<br />starts with a <em>conversation.</em></h2>
-          <p>Tell us what you have in mind. We’ll help you take the next step.</p>
-          <Link className="button button-light" to="/contact#site-visit">Request a site visit <ArrowIcon /></Link>
+      <section className="home-process section-pad" aria-labelledby="home-process-heading">
+        <div className="home-process-heading">
+          <p className="eyebrow">OUR APPROACH</p>
+          <h2 id="home-process-heading">Our <em>Process</em></h2>
+          <p>Every project has its own needs. These steps outline a considered starting point—not a fixed schedule or promise.</p>
         </div>
+        <ol className="home-process-list">
+          {processSteps.map((step, index) => (
+            <li key={step.number}>
+              <span aria-hidden="true" className="process-step-icon"><ProcessIcon index={index} /></span>
+              <div className="process-step-copy">
+                <span className="process-step-number">{step.number}</span>
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <button className="button button-dark" onClick={focusHomeEnquiry} type="button">Start a guided enquiry <ArrowIcon /></button>
       </section>
+
+      <HomePhotoGallery />
     </PageShell>
+  )
+}
+
+function ProcessIcon({ index }: { index: number }) {
+  const paths = [
+    <><path d="M4.5 5.5h15v11h-8l-4.5 3v-3H4.5z" /><path d="M8 9h8M8 12.5h5" /></>,
+    <><circle cx="12" cy="8" r="3" /><path d="M5 19c.8-3.1 3.2-4.8 7-4.8s6.2 1.7 7 4.8" /></>,
+    <><rect x="4.5" y="6" width="15" height="14" rx="1" /><path d="M8 4v4M16 4v4M8 12h3m2 0h3m-8 4h3" /></>,
+    <><path d="M7 4.5h7l4 4V20H7zM14 4.5V9h4M10 13h5m-5 3h5" /></>,
+    <><path d="M12 20s6-5.8 6-10a6 6 0 1 0-12 0c0 4.2 6 10 6 10z" /><circle cx="12" cy="10" r="2" /></>,
+    <><path d="m3 11 9-7 9 7M5.5 10v10h13V10M9 20v-6h6v6" /></>,
+  ]
+
+  return <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">{paths[index]}</svg>
+}
+
+function HomeServiceImage({ src, alt }: { src: string; alt: string }) {
+  const [imageState, setImageState] = useState<'primary' | 'fallback' | 'unavailable'>('primary')
+
+  if (imageState === 'unavailable') {
+    return <span aria-label="Service image unavailable" className="home-service-image-unavailable" role="img">Image unavailable</span>
+  }
+
+  return (
+    <img
+      alt={imageState === 'primary' ? alt : 'Illustrative aerial construction view; not a Sky Rise project'}
+      decoding="async"
+      loading="lazy"
+      onError={() => setImageState((state) => state === 'primary' ? 'fallback' : 'unavailable')}
+      src={imageState === 'primary' ? src : '/assets/hero-aerial-poster-urban.jpg'}
+    />
   )
 }

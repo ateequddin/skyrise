@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from '../router'
+import { Link, useRouter } from '../router'
 import { ArrowIcon, PageShell } from '../components/SiteLayout'
 import { makeWhatsAppUrl, StepProgress, SummaryList, WizardControls, type PlanningHandoff, type SummaryItem } from '../components/PlanningTools'
 import {
   constructionCategoryLabels,
+  constructionCategories,
   constructionPricing,
   specificationLabels,
   type ConstructionCategory,
@@ -62,7 +63,12 @@ function currency(amount: number) {
 }
 
 export function CostEstimatorPage() {
-  const [answers, setAnswers] = useState(initialAnswers)
+  const { pathname } = useRouter()
+  const [answers, setAnswers] = useState<EstimateAnswers>(() => {
+    const requestedCategory = new URLSearchParams(pathname.split('?')[1] ?? '').get('category')
+    const category: ConstructionCategory | '' = constructionCategories.find((option) => option === requestedCategory) ?? ''
+    return { ...initialAnswers, category }
+  })
   const [step, setStep] = useState(1)
   const [error, setError] = useState('')
   const [complete, setComplete] = useState(false)
@@ -204,10 +210,10 @@ export function CostEstimatorPage() {
                     <p className="planning-hint">These optional selections describe your current thinking. They are not a technical specification or price tier.</p>
                     <fieldset className="planning-choice-set">
                       <legend>Project type <span>Optional</span></legend>
-                      {Object.entries(constructionCategoryLabels).map(([value, label]) => (
+                      {constructionCategories.map((value) => (
                         <label className="planning-choice" key={value}>
-                          <input checked={answers.category === value} name="estimate-category" onChange={() => update('category', value as ConstructionCategory)} type="radio" value={value} />
-                          <span>{label}</span>
+                          <input checked={answers.category === value} name="estimate-category" onChange={() => update('category', value)} type="radio" value={value} />
+                          <span>{constructionCategoryLabels[value]}</span>
                         </label>
                       ))}
                     </fieldset>

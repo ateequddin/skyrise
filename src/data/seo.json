@@ -2,8 +2,21 @@
   "name": "The Sky Rise Constructions",
   "descriptor": "Builders & Developers",
   "telephone": "+91 91212 59407",
+  "profile": {
+    "established": "June 2014",
+    "location": "Hyderabad, Telangana, India",
+    "motto": "Building a Higher Tomorrow.",
+    "shortIntroduction": "Established in June 2014, The Sky Rise Constructions works across Hyderabad on residential, villa and commercial construction, engineering and project planning.",
+    "introduction": "Established in June 2014, The Sky Rise Constructions has worked in property development for more than 12 years. We work with customers to create places where people feel valued, assured and energised in the spaces they live and work. Our focus is on quality and sustainable value, bringing together contemporary architecture, functional design, innovation and efficient construction practices. We aim to be among Hyderabad's trusted modern construction companies, with customer needs and lasting relationships at the heart of our approach.",
+    "founder": {
+      "name": "Mohd Naser Hussain",
+      "role": "Founder & Managing Director",
+      "shortBio": "Mohd Naser Hussain founded The Sky Rise Constructions to offer reliable, quality-focused, customer-oriented construction services. His approach is guided by modern architectural thinking, sound engineering practices, transparent relationships and customer satisfaction.",
+      "biography": "Mohd Naser Hussain established The Sky Rise Constructions with a vision to provide reliable, quality-focused and customer-oriented construction services. His leadership is guided by modern architectural thinking, sound engineering practices, transparent business relationships and customer satisfaction. The company's work includes residential and independent-house construction, villas, commercial projects, civil engineering, structural works, project management and site supervision. His vision is to build a respected company recognised for quality, engineering standards, modern design, transparent practices, dependable project execution and lasting customer relationships."
+    }
+  },
   "address": {
-    "streetAddress": "Pillar no 209, MQ SPLENDOR, Unit no: 305, 3rd Floor, Rajendra Nagar Road, Upperpally",
+    "streetAddress": "Pillar no 209, MQ SPLENDOR, Unit no: 305, 3rd Floor, Rajendra Nagar Rd, Upperpally",
     "addressLocality": "Hyderabad",
     "addressRegion": "Telangana",
     "postalCode": "500048",
@@ -14,8 +27,8 @@
   "pages": {
     "/": {
       "name": "Home",
-      "title": "The Sky Rise Constructions | Home Builders in Hyderabad",
-      "description": "The Sky Rise Constructions offers residential, villa and commercial construction, planning and design coordination in Hyderabad. Request a site visit."
+      "title": "House Construction in Hyderabad | The Sky Rise Constructions",
+      "description": "Discuss house, villa and commercial construction in Hyderabad with The Sky Rise Constructions. Explore residential building, renovation, planning and design."
     },
     "/about": {
       "name": "About",

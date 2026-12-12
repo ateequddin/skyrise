@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, useLocation, useParams } from 'react-router-dom'
-import { Footer, Header } from './components/SiteLayout'
+import { FloatingSocialLinks, Footer, Header, InformationStrip } from './components/SiteLayout'
 import seo from './data/seo.json'
 import { projects, services } from './data'
 import './App.css'
@@ -114,15 +114,15 @@ function PageMetadata() {
   const isKnownPage = Boolean(page)
   const meta = project
     ? {
-        title: `${project.title} | The Sky Rise Constructions`,
-        description: project.description || `${project.title} is a verified project from The Sky Rise Constructions.`,
+        title: `${project.title} | ${seo.name}`,
+        description: project.description || `${project.title} is a verified project from ${seo.name}.`,
         name: project.title,
       }
     : page ?? {
         name: seo.notFound.name,
-        title: projectSlug ? 'Project Not Published | The Sky Rise Constructions' : seo.notFound.title,
+        title: projectSlug ? `Project Not Published | ${seo.name}` : seo.notFound.title,
         description: projectSlug
-          ? `The project “${projectSlug}” has not been published. The Sky Rise Constructions shares only verified project information.`
+          ? `The project “${projectSlug}” has not been published. ${seo.name} shares only verified project information.`
           : seo.notFound.description,
       }
   const shouldNoIndex = !isKnownPage && !project
@@ -181,9 +181,12 @@ function ProjectDetailRoute() {
 }
 
 function App() {
+  const { pathname } = useLocation()
+
   return (
-    <div className="site-shell">
+    <div className={`site-shell${pathname === '/' ? ' site-shell-home' : ''}`}>
       <a className="skip-link" href="#main-content">Skip to content</a>
+      <InformationStrip />
       <Header />
       <main id="main-content" tabIndex={-1}>
         <PageMetadata />
@@ -203,7 +206,8 @@ function App() {
           </Routes>
         </Suspense>
       </main>
-      <Footer />
+      <Footer showCta={pathname.replace(/\/+$/, '') !== '/about'} />
+      <FloatingSocialLinks />
     </div>
   )
 }

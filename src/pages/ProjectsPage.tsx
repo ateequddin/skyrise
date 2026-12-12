@@ -10,7 +10,7 @@ export function ProjectsPage() {
         label="PROJECTS"
         title={<>Work worth<br /><em>standing behind.</em></>}
         description="A considered portfolio of verified work. Project details are published only when their information and images have been confirmed."
-        image="https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1800&q=85"
+        image="https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/WhatsApp%20Image%202026-12-11%20at%206.00.33%20PM.jpeg"
         imageAlt="Illustrative architectural study, not a company project"
         imageCaption="Illustrative architectural photography · Not a Sky Rise project"
       />
@@ -45,7 +45,7 @@ export function ProjectsPage() {
               <Link className="underlined-link" to="/contact#site-visit">Discuss your project <ArrowIcon /></Link>
             </div>
             <div className="empty-image">
-              <img src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1300&q=80" alt="Illustrative architectural reference, not a Sky Rise project" loading="lazy" />
+              <img src="https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/Modern%20Multi-Level%20Home%20Facade.png" alt="Illustrative modern multi-level home facade, not a Sky Rise project" loading="lazy" />
               <span>Illustrative architectural reference · Not a company project</span>
             </div>
           </div>

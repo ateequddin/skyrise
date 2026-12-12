@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
 import { Link, useRouter } from '../router'
 import { services } from '../data'
+import { BeforeAfterSlider } from '../components/BeforeAfterSlider'
+import { FounderIntroduction } from '../components/FounderIntroduction'
+import { GuidedEnquiryTrigger } from '../components/GuidedEnquiry'
 import { ArrowIcon, PageIntro, PageShell } from '../components/SiteLayout'
 
 export function ServicesPage() {
@@ -25,23 +28,32 @@ export function ServicesPage() {
         label="OUR SERVICES"
         title={<>The right work,<br /><em>for your next step.</em></>}
         description="A focused set of construction and development services for residential, villa and commercial projects in Hyderabad."
-        image="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1800&q=85"
-        imageAlt="Illustrative architectural interior and material detail"
+        image="https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/WhatsApp%20Image%202026-12-11%20at%206.02.45%20PM.jpeg"
+        imageAlt="Illustrative architectural reference for construction services"
         imageCaption="Illustrative architectural photography · Not a Sky Rise project"
         action={<Link className="button button-dark" to="/contact#site-visit">Request a site visit <ArrowIcon /></Link>}
       />
+      <section className="service-transformation section-pad" aria-labelledby="transformation-heading">
+        <div className="service-transformation-heading">
+          <p className="eyebrow eyebrow-light">VISION &amp; CRAFTSMANSHIP</p>
+          <h2 id="transformation-heading">The Architecture of Transformation</h2>
+          <p>See how thoughtful planning and construction can transform a space. Explore the difference between an unfinished structure and a refined living environment.</p>
+        </div>
+        <BeforeAfterSlider />
+      </section>
+      <FounderIntroduction eyebrow="THE FOUNDER" />
       <section className="services-intro section-pad">
         <div className="section-marker"><span>01</span> / THE SCOPE</div>
         <div><p className="eyebrow">FROM AN IDEA TO A BUILT SPACE</p><h2>Different projects.<br /><em>One considered approach.</em></h2><p>Every project has its own requirements. Explore the services below, then tell us what you are planning so we can discuss the right next step.</p></div>
       </section>
-      <section className="service-catalog">
+      <section className="service-catalog service-catalog-horizontal" aria-label="Scope of services">
         <ServiceGroup range="01—03" title="Building" summary="Homes, villas and commercial projects." items={services.slice(0, 3)} />
         <ServiceGroup range="04—06" title="Renewal & engineering" summary="Existing spaces, civil and structural scope." items={services.slice(3, 6)} />
         <ServiceGroup range="07—09" title="Design & institutional" summary="Planning, interiors and institutional requirements." items={services.slice(6)} />
-      </section>
-      <section className="services-contact">
-        <p className="eyebrow eyebrow-light">HAVE A PROJECT IN MIND?</p><h2>Let’s talk about<br /><em>what you need.</em></h2><p>Share your requirements and request a site visit. We’ll take it from there.</p>
-        <Link className="button button-light" to="/contact#site-visit">Discuss your project <ArrowIcon /></Link>
+        <div className="service-catalog-cta">
+          <div><p className="eyebrow eyebrow-light">A PROJECT-SPECIFIC CONVERSATION</p><p>Share what you are planning through the guided enquiry.</p></div>
+          <GuidedEnquiryTrigger className="button button-light">Start a project enquiry <ArrowIcon /></GuidedEnquiryTrigger>
+        </div>
       </section>
     </PageShell>
   )

@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react'
+import seo from '../data/seo.json'
+
+const whatsappDestination = `https://wa.me/${seo.telephone.replace(/\D/g, '')}`
 
 export type SummaryItem = { label: string; value: string }
 export type PlanningHandoffSource = 'construction-guide' | 'cost-estimator' | 'home-configurator'
@@ -39,13 +42,13 @@ export function readPlanningHandoff(state: unknown): PlanningHandoff | null {
 
 export function makeWhatsAppUrl(title: string, items: SummaryItem[]) {
   const message = [
-    `Hello The Sky Rise Constructions, ${title}.`,
+    `Hello ${seo.name}, ${title}.`,
     '',
     ...items.map(({ label, value }) => `${label}: ${value || 'Not provided'}`),
     '',
     'Sent from the website. Please contact me to discuss the next steps.',
   ].join('\n')
-  return `https://wa.me/919121259407?text=${encodeURIComponent(message)}`
+  return `${whatsappDestination}?text=${encodeURIComponent(message)}`
 }
 
 export function StepProgress({ step, total }: { step: number; total: number }) {

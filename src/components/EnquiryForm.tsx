@@ -1,29 +1,29 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useLocation } from '../router'
+import seo from '../data/seo.json'
 import { makeWhatsAppUrl, readPlanningHandoff, type PlanningHandoffSource, type SummaryItem } from './PlanningTools'
 import { ArrowIcon } from './SiteLayout'
 
 type ProjectKind = 'house' | 'villa' | 'commercial' | 'renovation' | 'planning' | 'interior' | 'government' | 'other'
+type ProjectLocation = 'Hyderabad' | 'Other location in Telangana' | 'Outside Telangana'
 
 type EnquiryAnswers = {
   kind: ProjectKind | ''
   projectType: string
-  city: string
+  projectLocation: ProjectLocation | ''
   locality: string
-  pincode: string
   landOwnership: string
-  propertyStatus: string
   propertySize: string
-  commercialUse: string
-  floors: string
-  builtUpArea: string
-  requirements: string
   timeline: string
+  additionalRequirements: string[]
+  requirementsNote: string
+  planningContext: string
   name: string
   phone: string
   email: string
-  planningContext: string
 }
+
+const totalSteps = 8
 
 const projectOptions: { kind: ProjectKind; label: string; projectType: string }[] = [
   { kind: 'house', label: 'Build a new house', projectType: 'Residential House Construction' },
@@ -33,7 +33,7 @@ const projectOptions: { kind: ProjectKind; label: string; projectType: string }[
   { kind: 'planning', label: 'Architectural planning and design', projectType: 'Architectural Planning & Design' },
   { kind: 'interior', label: 'Interior works', projectType: 'Interior Works' },
   { kind: 'government', label: 'Government or institutional project', projectType: 'Government & Institutional Projects' },
-  { kind: 'other', label: 'Other construction requirement', projectType: 'Other construction requirement' },
+  { kind: 'other', label: 'Other', projectType: 'Other construction requirement' },
 ]
 
 const kindByProjectType: Record<string, ProjectKind> = {
@@ -59,38 +59,69 @@ const legacyProjectTypes: Record<string, string> = {
   Other: 'Other construction requirement',
 }
 
-const emptyAnswers: EnquiryAnswers = {
-  kind: '',
-  projectType: '',
-  city: '',
-  locality: '',
-  pincode: '',
-  landOwnership: '',
-  propertyStatus: '',
-  propertySize: '',
-  commercialUse: '',
-  floors: '',
-  builtUpArea: '',
-  requirements: '',
-  timeline: '',
-  name: '',
-  phone: '',
-  email: '',
-  planningContext: '',
-}
+const locationOptions: ProjectLocation[] = [
+  'Hyderabad',
+  'Other location in Telangana',
+  'Outside Telangana',
+]
+
+const ownershipOptions = [
+  'Yes, I own the plot',
+  'I am purchasing a plot',
+  'I am still looking for land',
+  'Not applicable',
+]
+
+const sizeOptions = [
+  'Under 1,000 sq. ft.',
+  '1,000–2,000 sq. ft.',
+  '2,001–4,000 sq. ft.',
+  'Over 4,000 sq. ft.',
+  "I'm not sure",
+]
 
 const timelineOptions = [
   'Immediately',
   'Within 1–3 months',
   'Within 3–6 months',
-  'More than 6 months',
-  'Just exploring options',
+  'Within 6–12 months',
+  'Just exploring',
 ]
 
-const constructionKinds: ProjectKind[] = ['house', 'villa', 'commercial', 'government']
-const landOwnershipKinds: ProjectKind[] = ['house', 'villa', 'commercial']
-const existingSpaceKinds: ProjectKind[] = ['renovation', 'interior']
+const requirementOptionsByKind: Record<ProjectKind, string[]> = {
+  house: ['Planning & design', 'Civil engineering', 'Structural works', 'Project management', 'Site supervision', 'Interior works'],
+  villa: ['Planning & design', 'Civil engineering', 'Structural works', 'Project management', 'Site supervision', 'Interior works'],
+  commercial: ['Planning & design', 'Civil engineering', 'Structural works', 'Project management', 'Site supervision', 'Interior fit-out'],
+  renovation: ['Planning & design', 'Structural works', 'Project management', 'Site supervision', 'Interior works'],
+  planning: ['Architectural planning', 'Design coordination', 'Civil engineering input', 'Structural input', 'Project management'],
+  interior: ['Interior layout', 'Interior works', 'Planning & design', 'Site supervision', 'Project management'],
+  government: ['Planning & design', 'Civil engineering', 'Structural works', 'Project management', 'Site supervision'],
+  other: ['Planning & design', 'Civil engineering', 'Structural works', 'Project management', 'Site supervision', 'Interior works'],
+}
+
+const emptyAnswers: EnquiryAnswers = {
+  kind: '',
+  projectType: '',
+  projectLocation: '',
+  locality: '',
+  landOwnership: '',
+  propertySize: '',
+  timeline: '',
+  additionalRequirements: [],
+  requirementsNote: '',
+  planningContext: '',
+  name: '',
+  phone: '',
+  email: '',
+}
+
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+const planningSourceLabels: Record<PlanningHandoffSource, string> = {
+  'construction-guide': 'Construction planning guide',
+  'cost-estimator': 'Cost estimator',
+  'home-configurator': 'Home configurator',
+}
 
 function isValidPhone(value: string) {
   const compact = value.trim().replace(/[\s()-]/g, '')
@@ -99,10 +130,24 @@ function isValidPhone(value: string) {
   return /^[6-9]\d{9}$/.test(compact)
 }
 
-const planningSourceLabels: Record<PlanningHandoffSource, string> = {
-  'construction-guide': 'Construction planning guide',
-  'cost-estimator': 'Cost estimator',
-  'home-configurator': 'Home configurator',
+function inferLocation(value: string | undefined) {
+  const location = value?.trim() ?? ''
+  if (!location) return { projectLocation: '' as const, locality: '' }
+
+  const projectLocation: ProjectLocation | '' = /\bhyderabad\b/i.test(location)
+    ? 'Hyderabad'
+    : /\btelangana\b/i.test(location)
+      ? 'Other location in Telangana'
+      : ''
+  const locality = projectLocation
+    ? location
+      .replace(/\bhyderabad\b|\btelangana\b/gi, '')
+      .replace(/[,;|]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    : location
+
+  return { projectLocation, locality }
 }
 
 function getInitialState(routeState: unknown): {
@@ -117,13 +162,14 @@ function getInitialState(routeState: unknown): {
   const planningContext = handoff?.items
     .filter(({ value }) => value.trim() && !/^(not provided|not decided|none(?: selected yet)?|not specified)$/i.test(value.trim()))
     .map(({ label, value }) => `${label}: ${value}`)
-    .join('\n') ?? ''
+    .join('\n')
+    .slice(0, 1200) ?? ''
 
   return {
     answers: {
       ...emptyAnswers,
       ...(kind ? { kind, projectType } : {}),
-      ...(handoff?.location ? { city: handoff.location } : {}),
+      ...inferLocation(handoff?.location),
       planningContext,
     },
     step: kind ? 2 : 1,
@@ -131,118 +177,153 @@ function getInitialState(routeState: unknown): {
   }
 }
 
-export function EnquiryForm() {
+type EnquiryFormProps = {
+  id?: string
+  ariaLabelledBy?: string
+  className?: string
+}
+
+export function EnquiryForm({ id, ariaLabelledBy, className = '' }: EnquiryFormProps = {}) {
   const routeLocation = useLocation()
   const [initialState] = useState(() => getInitialState(routeLocation.state))
-  const [answers, setAnswers] = useState(initialState.answers)
+  const [answers, setAnswers] = useState<EnquiryAnswers>(initialState.answers)
   const [step, setStep] = useState(initialState.step)
   const [error, setError] = useState('')
   const stepHeadingRef = useRef<HTMLHeadingElement>(null)
   const mountedRef = useRef(false)
-  const selectedOption = projectOptions.find((option) => option.kind === answers.kind)
-  const asksLandOwnership = answers.kind !== '' && landOwnershipKinds.includes(answers.kind)
-  const asksExistingProperty = answers.kind !== '' && existingSpaceKinds.includes(answers.kind)
-  const asksBuildScope = answers.kind !== '' && constructionKinds.includes(answers.kind)
-  const asksCommercialUse = answers.kind === 'commercial' || answers.kind === 'government'
+  const stepTransitionRef = useRef(false)
+  const submissionStartedRef = useRef(false)
+  const [submissionStarted, setSubmissionStarted] = useState(false)
 
-  const location = [answers.city.trim(), answers.locality.trim(), answers.pincode.trim() ? `PIN ${answers.pincode.trim()}` : '']
-    .filter(Boolean)
-    .join(', ')
-  const propertyDetails = [
-    answers.landOwnership ? `Land ownership: ${answers.landOwnership}` : '',
-    answers.propertyStatus ? `Property status: ${answers.propertyStatus}` : '',
-    answers.propertySize.trim() ? `Plot/property size: ${answers.propertySize.trim()}` : '',
-  ].filter(Boolean).join('; ')
-  const requirements = [
-    asksCommercialUse && answers.commercialUse ? `Intended use: ${answers.commercialUse}` : '',
-    asksBuildScope && answers.floors ? `Floors: ${answers.floors}` : '',
-    asksBuildScope && answers.builtUpArea.trim() ? `Approximate built-up area: ${answers.builtUpArea.trim()}` : '',
-    answers.requirements.trim(),
-  ].filter(Boolean).join('; ')
+  const locationSummary = [
+    answers.projectLocation,
+    answers.locality.trim(),
+  ].filter(Boolean).join(' · ')
+
+  const propertySummary = [
+    answers.landOwnership,
+    answers.propertySize,
+  ].filter(Boolean).join(' · ')
+
   const summaryItems: SummaryItem[] = [
+    { label: 'Project type', value: answers.projectType },
+    { label: 'Project location', value: locationSummary },
+    ...(propertySummary ? [{ label: 'Plot or property', value: propertySummary }] : []),
+    { label: 'Expected start', value: answers.timeline },
+    { label: 'Additional requirements', value: answers.additionalRequirements.join(', ') || 'None selected' },
+    ...(answers.requirementsNote.trim() ? [{ label: 'Additional note', value: answers.requirementsNote.trim() }] : []),
+    ...(answers.planningContext.trim() ? [{ label: 'Planning tool brief', value: answers.planningContext.trim() }] : []),
     { label: 'Name', value: answers.name.trim() },
-    { label: 'Phone', value: answers.phone.trim() },
+    { label: 'WhatsApp / mobile', value: answers.phone.trim() },
     ...(answers.email.trim() ? [{ label: 'Email', value: answers.email.trim() }] : []),
-    { label: 'Project Type', value: answers.projectType },
-    { label: 'Location', value: location },
-    ...(propertyDetails ? [{ label: 'Property Details', value: propertyDetails }] : []),
-    ...(requirements ? [{ label: 'Requirements', value: requirements }] : []),
-    ...(answers.planningContext.trim() ? [{ label: 'Planning tool summary', value: answers.planningContext.trim() }] : []),
-    { label: 'Expected Start', value: answers.timeline },
   ]
+
   const whatsappUrl = makeWhatsAppUrl('CONSTRUCTION PROJECT ENQUIRY', summaryItems)
 
   useEffect(() => {
+    stepTransitionRef.current = false
     if (mountedRef.current) stepHeadingRef.current?.focus()
     mountedRef.current = true
   }, [step])
+
+  const moveToStep = (nextStep: number) => {
+    if (stepTransitionRef.current || nextStep === step) return false
+    stepTransitionRef.current = true
+    setStep(nextStep)
+    return true
+  }
 
   const updateAnswer = <Key extends keyof EnquiryAnswers,>(key: Key, value: EnquiryAnswers[Key]) => {
     setAnswers((current) => ({ ...current, [key]: value }))
     setError('')
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-
-    let validationError = ''
-    if (step === 1 && !answers.kind) validationError = 'Choose the type of project you are planning.'
-    if (step === 2 && !answers.city.trim()) validationError = 'Enter the city where your project is located.'
-    if (step === 2 && answers.pincode.trim() && !/^\d{6}$/.test(answers.pincode.trim())) {
-      validationError = 'Enter a valid 6-digit PIN code, or leave it blank.'
+  const getStepValidationError = () => {
+    if (step === 1 && !answers.kind) return 'Choose the type of project you are planning.'
+    if (step === 2 && !answers.projectLocation) return 'Choose the area where your project is located.'
+    if (step === 3 && !answers.landOwnership) return 'Choose the option that best describes your plot or property.'
+    if (step === 4 && !answers.propertySize) return 'Choose an approximate size, or select “I’m not sure”.'
+    if (step === 5 && !answers.timeline) return 'Choose a timeframe, or select “Just exploring”.'
+    if (step === 7 && !answers.name.trim()) return 'Enter your name to continue.'
+    if (step === 7 && !isValidPhone(answers.phone)) {
+      return 'Enter a valid Indian mobile number, or an international number with its + country code.'
     }
-    if (step === 5 && !answers.timeline) validationError = 'Choose when you are planning to start, or select “Just exploring options”.'
-    if (step === 6 && !answers.name.trim()) validationError = 'Enter your name to continue.'
-    if (step === 6 && answers.name.trim() && !isValidPhone(answers.phone)) {
-      validationError = 'Enter a valid Indian mobile number, or an international number with its + country code.'
+    if (step === 7 && answers.email.trim() && !emailPattern.test(answers.email.trim())) {
+      return 'Enter a valid email address, or leave it blank.'
     }
-    if (step === 6 && answers.phone.trim() && answers.email.trim() && !emailPattern.test(answers.email.trim())) {
-      validationError = 'Enter a valid email address, or leave it blank.'
-    }
-
-    if (validationError) {
-      setError(validationError)
-      return
-    }
-
-    setError('')
-    if (step < 7) setStep((current) => current + 1)
+    return ''
   }
 
+  const advanceStep = () => {
+    if (stepTransitionRef.current) return false
+    const validationError = getStepValidationError()
+    if (validationError) {
+      setError(validationError)
+      return false
+    }
+    setError('')
+    return step < totalSteps ? moveToStep(step + 1) : false
+  }
+
+  const toggleRequirement = (requirement: string) => {
+    setAnswers((current) => ({
+      ...current,
+      additionalRequirements: current.additionalRequirements.includes(requirement)
+        ? current.additionalRequirements.filter((item) => item !== requirement)
+        : [...current.additionalRequirements, requirement],
+    }))
+    setError('')
+  }
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== 'Enter' || !(event.target instanceof HTMLTextAreaElement)) return
+    if (!event.ctrlKey && !event.metaKey) return
+    event.preventDefault()
+    advanceStep()
+  }
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    advanceStep()
+  }
+
+  const availableRequirements = answers.kind
+    ? requirementOptionsByKind[answers.kind]
+    : requirementOptionsByKind.other
+  const visibleRequirements = [
+    ...availableRequirements,
+    ...answers.additionalRequirements.filter((item) => !availableRequirements.includes(item)),
+  ]
+
   return (
-    <form className="enquiry-form conversation-form" onSubmit={handleSubmit} noValidate>
+    <form
+      aria-labelledby={ariaLabelledBy}
+      className={`enquiry-form conversation-form${className ? ` ${className}` : ''}`}
+      id={id}
+      onKeyDown={handleKeyDown}
+      onSubmit={handleSubmit}
+      noValidate
+    >
       <div className="conversation-progress">
-        <div><span>Step {step} of 7</span><span>{Math.round((step / 7) * 100)}%</span></div>
-        <progress value={step} max={7} aria-label={`Step ${step} of 7`} />
+        <div><span>Step {step} of {totalSteps}</span><span>{Math.round((step / totalSteps) * 100)}%</span></div>
+        <progress value={step} max={totalSteps} aria-label={`Step ${step} of ${totalSteps}`} />
       </div>
 
       <div className="conversation-step" key={step}>
         {step === 1 && (
           <>
             <h3 ref={stepHeadingRef} tabIndex={-1}>What do you need?</h3>
-            <p className="conversation-hint">Choose the closest fit. You can add more detail later.</p>
-            <div className="conversation-options">
+            <p className="conversation-hint">Choose the closest fit. You can add useful details in a later step.</p>
+            <div className="conversation-options" role="group" aria-label="Project type">
               {projectOptions.map((option) => (
                 <button
                   aria-pressed={answers.kind === option.kind}
                   className={answers.kind === option.kind ? 'conversation-option is-selected' : 'conversation-option'}
                   key={option.kind}
                   onClick={() => {
-                    setAnswers((current) => current.kind === option.kind
-                      ? current
-                      : {
-                        ...current,
-                        kind: option.kind,
-                        projectType: option.projectType,
-                        landOwnership: '',
-                        propertyStatus: '',
-                        propertySize: '',
-                        commercialUse: '',
-                        floors: '',
-                        builtUpArea: '',
-                        requirements: '',
-                      })
-                    setError('')
+                    updateAnswer('kind', option.kind)
+                    updateAnswer('projectType', option.projectType)
+                    moveToStep(2)
                   }}
                   type="button"
                 >
@@ -255,25 +336,101 @@ export function EnquiryForm() {
 
         {step === 2 && (
           <>
-            <h3 ref={stepHeadingRef} tabIndex={-1}>Where is your project located?</h3>
-            <p className="conversation-hint">
-              {answers.city
-                ? 'We carried over the city or area you entered. Check it and add a locality if helpful; do not enter a full residential address.'
-                : 'A city and locality are enough for now. Please do not enter a full residential address.'}
-            </p>
-            <label className="conversation-field" htmlFor="enquiry-city">City <span>Required</span></label>
-            <input
-              autoComplete="address-level2"
-              aria-invalid={Boolean(error && !answers.city.trim())}
-              aria-describedby={error && !answers.city.trim() ? 'conversation-error' : undefined}
-              id="enquiry-city"
-              maxLength={100}
-              onChange={(event) => updateAnswer('city', event.target.value)}
-              placeholder="e.g. Hyderabad"
-              required
-              value={answers.city}
-            />
-            <label className="conversation-field" htmlFor="enquiry-locality">Area or locality <span>Optional</span></label>
+            <h3 ref={stepHeadingRef} tabIndex={-1}>Where is your project?</h3>
+            <p className="conversation-hint">Choose the nearest location category. You can add the area or locality later if helpful.</p>
+            <div className="conversation-options" role="group" aria-label="Project location">
+              {locationOptions.map((option) => (
+                <button
+                  aria-pressed={answers.projectLocation === option}
+                  className={answers.projectLocation === option ? 'conversation-option is-selected' : 'conversation-option'}
+                  key={option}
+                  onClick={() => {
+                    updateAnswer('projectLocation', option)
+                    moveToStep(3)
+                  }}
+                  type="button"
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <h3 ref={stepHeadingRef} tabIndex={-1}>Do you own the plot?</h3>
+            <p className="conversation-hint">This helps us understand where you are in the planning process.</p>
+            <div className="conversation-options" role="group" aria-label="Plot ownership">
+              {ownershipOptions.map((option) => (
+                <button
+                  aria-pressed={answers.landOwnership === option}
+                  className={answers.landOwnership === option ? 'conversation-option is-selected' : 'conversation-option'}
+                  key={option}
+                  onClick={() => {
+                    updateAnswer('landOwnership', option)
+                    moveToStep(4)
+                  }}
+                  type="button"
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <h3 ref={stepHeadingRef} tabIndex={-1}>What is the approximate plot or property size?</h3>
+            <p className="conversation-hint">Choose a broad range only. This is for project context and is not a price estimate.</p>
+            <div className="conversation-options" role="group" aria-label="Approximate property size">
+              {sizeOptions.map((option) => (
+                <button
+                  aria-pressed={answers.propertySize === option}
+                  className={answers.propertySize === option ? 'conversation-option is-selected' : 'conversation-option'}
+                  key={option}
+                  onClick={() => {
+                    updateAnswer('propertySize', option)
+                    moveToStep(5)
+                  }}
+                  type="button"
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {step === 5 && (
+          <>
+            <h3 ref={stepHeadingRef} tabIndex={-1}>When are you planning to start?</h3>
+            <p className="conversation-hint">A broad timeframe is enough. Select the closest option.</p>
+            <div className="conversation-options" role="group" aria-label="Planned start timeframe">
+              {timelineOptions.map((option) => (
+                <button
+                  aria-pressed={answers.timeline === option}
+                  className={answers.timeline === option ? 'conversation-option is-selected' : 'conversation-option'}
+                  key={option}
+                  onClick={() => {
+                    updateAnswer('timeline', option)
+                    moveToStep(6)
+                  }}
+                  type="button"
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {step === 6 && (
+          <>
+            <h3 ref={stepHeadingRef} tabIndex={-1}>Any additional requirements?</h3>
+            <p className="conversation-hint">Optional. Select any areas you would like to discuss, then continue when ready.</p>
+            <label className="conversation-field" htmlFor="enquiry-locality">Project area or locality <span>Optional</span></label>
             <input
               autoComplete="address-level3"
               id="enquiry-locality"
@@ -282,148 +439,39 @@ export function EnquiryForm() {
               placeholder="e.g. Upperpally"
               value={answers.locality}
             />
-            <label className="conversation-field" htmlFor="enquiry-pincode">PIN code <span>Optional</span></label>
-            <input
-              aria-describedby={error && answers.pincode.trim() ? 'conversation-error' : undefined}
-              aria-invalid={Boolean(error && answers.pincode.trim() && !/^\d{6}$/.test(answers.pincode.trim()))}
-              autoComplete="postal-code"
-              id="enquiry-pincode"
-              inputMode="numeric"
-              maxLength={6}
-              onChange={(event) => updateAnswer('pincode', event.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="6-digit PIN, if known"
-              value={answers.pincode}
-            />
-          </>
-        )}
-
-        {step === 3 && (
-          <>
-            <h3 ref={stepHeadingRef} tabIndex={-1}>Tell us about your plot or property.</h3>
-            <p className="conversation-hint">These details are optional. Share only what you know so far.</p>
-            {asksLandOwnership && (
-              <>
-                <label className="conversation-field" htmlFor="enquiry-land-ownership">Do you own the land? <span>Optional</span></label>
-                <select id="enquiry-land-ownership" onChange={(event) => updateAnswer('landOwnership', event.target.value)} value={answers.landOwnership}>
-                  <option value="">Not decided / prefer not to say</option>
-                  <option>Yes, I own it</option>
-                  <option>No, not yet</option>
-                  <option>Currently arranging</option>
-                </select>
-              </>
-            )}
-            {asksExistingProperty && (
-              <>
-                <label className="conversation-field" htmlFor="enquiry-property-status">What best describes the property? <span>Optional</span></label>
-                <select id="enquiry-property-status" onChange={(event) => updateAnswer('propertyStatus', event.target.value)} value={answers.propertyStatus}>
-                  <option value="">Choose if you know</option>
-                  <option>Existing and occupied</option>
-                  <option>Existing and vacant</option>
-                  <option>Under renovation</option>
-                  <option>Not sure</option>
-                </select>
-              </>
-            )}
-            {asksBuildScope && (
-              <>
-                <label className="conversation-field" htmlFor="enquiry-site-status">What best describes the site? <span>Optional</span></label>
-                <select id="enquiry-site-status" onChange={(event) => updateAnswer('propertyStatus', event.target.value)} value={answers.propertyStatus}>
-                  <option value="">Choose if you know</option>
-                  <option>New plot / land</option>
-                  <option>Existing building</option>
-                  <option>Under renovation</option>
-                  <option>Not sure</option>
-                </select>
-              </>
-            )}
-            <label className="conversation-field" htmlFor="enquiry-property-size">Plot or property size <span>Optional</span></label>
-            <input
-              id="enquiry-property-size"
-              maxLength={100}
-              onChange={(event) => updateAnswer('propertySize', event.target.value)}
-              placeholder="e.g. 240 sq yd or 2,500 sq ft"
-              value={answers.propertySize}
-            />
-          </>
-        )}
-
-        {step === 4 && (
-          <>
-            <h3 ref={stepHeadingRef} tabIndex={-1}>What are your requirements?</h3>
-            <p className="conversation-hint">Add only the details that are useful to your project. You can leave optional fields blank.</p>
-            {asksCommercialUse && (
-              <>
-                <label className="conversation-field" htmlFor="enquiry-commercial-use">
-                  {answers.kind === 'government' ? 'Project or facility type' : 'Intended commercial use'} <span>Optional</span>
-                </label>
-                <select id="enquiry-commercial-use" onChange={(event) => updateAnswer('commercialUse', event.target.value)} value={answers.commercialUse}>
-                  <option value="">Choose if known</option>
-                  {answers.kind === 'government' ? (
-                    <>
-                      <option>Education</option>
-                      <option>Healthcare</option>
-                      <option>Civic or administrative</option>
-                      <option>Other institutional use</option>
-                    </>
-                  ) : (
-                    <>
-                      <option>Office</option>
-                      <option>Retail</option>
-                      <option>Hospitality</option>
-                      <option>Industrial or warehouse</option>
-                      <option>Mixed use</option>
-                      <option>Other</option>
-                    </>
-                  )}
-                </select>
-              </>
-            )}
-            {asksBuildScope && (
-              <>
-                <label className="conversation-field" htmlFor="enquiry-floors">Approximate number of floors <span>Optional</span></label>
-                <select id="enquiry-floors" onChange={(event) => updateAnswer('floors', event.target.value)} value={answers.floors}>
-                  <option value="">Not decided / not known</option>
-                  <option>Ground floor</option>
-                  <option>Ground + 1</option>
-                  <option>Ground + 2</option>
-                  <option>Ground + 3 or more</option>
-                </select>
-                <label className="conversation-field" htmlFor="enquiry-built-up-area">Approximate built-up area <span>Optional</span></label>
-                <input
-                  id="enquiry-built-up-area"
-                  maxLength={100}
-                  onChange={(event) => updateAnswer('builtUpArea', event.target.value)}
-                  placeholder="e.g. 2,500 sq ft"
-                  value={answers.builtUpArea}
-                />
-              </>
-            )}
-            <label className="conversation-field" htmlFor="enquiry-requirements">
-              {answers.kind === 'renovation' ? 'What would you like to renovate or remodel?'
-                : answers.kind === 'interior' ? 'Which spaces or interior works are you considering?'
-                  : answers.kind === 'planning' ? 'What would you like help planning or designing?'
-                    : answers.kind === 'commercial' || answers.kind === 'government' ? 'Project scope and requirements'
-                      : answers.kind === 'house' || answers.kind === 'villa' ? 'Home requirements or special considerations'
-                        : 'Project requirements or special considerations'}
-              <span>Optional</span>
-            </label>
+            <div className="conversation-tags" role="group" aria-label="Additional project requirements">
+              {visibleRequirements.map((requirement) => (
+                <button
+                  aria-pressed={answers.additionalRequirements.includes(requirement)}
+                  className={answers.additionalRequirements.includes(requirement) ? 'conversation-tag is-selected' : 'conversation-tag'}
+                  key={requirement}
+                  onClick={() => toggleRequirement(requirement)}
+                  type="button"
+                >
+                  {requirement}
+                </button>
+              ))}
+            </div>
+            <label className="conversation-field" htmlFor="enquiry-requirements-note">Short note <span>Optional</span></label>
             <textarea
-              id="enquiry-requirements"
-              maxLength={1200}
-              onChange={(event) => updateAnswer('requirements', event.target.value)}
-              placeholder="Share any important details or questions"
-              rows={4}
-              value={answers.requirements}
+              className="conversation-note"
+              id="enquiry-requirements-note"
+              maxLength={500}
+              onChange={(event) => updateAnswer('requirementsNote', event.target.value)}
+              placeholder="Anything else you would like us to know?"
+              rows={2}
+              value={answers.requirementsNote}
             />
             {initialState.planningSource && (
               <>
-                <p className="conversation-hint">We carried over a summary from the {planningSourceLabels[initialState.planningSource]}. Review, edit or remove it before continuing.</p>
-                <label className="conversation-field" htmlFor="enquiry-planning-context">Planning tool summary <span>Optional · editable</span></label>
+                <p className="conversation-hint">A brief from the {planningSourceLabels[initialState.planningSource]} has been carried over. You can review or edit it.</p>
+                <label className="conversation-field" htmlFor="enquiry-planning-context">Planning tool brief <span>Optional · editable</span></label>
                 <textarea
+                  className="conversation-note"
                   id="enquiry-planning-context"
-                  maxLength={2400}
+                  maxLength={1200}
                   onChange={(event) => updateAnswer('planningContext', event.target.value)}
-                  rows={5}
+                  rows={3}
                   value={answers.planningContext}
                 />
               </>
@@ -431,30 +479,11 @@ export function EnquiryForm() {
           </>
         )}
 
-        {step === 5 && (
+        {step === 7 && (
           <>
-            <h3 ref={stepHeadingRef} tabIndex={-1}>When are you planning to start?</h3>
-            <p className="conversation-hint">A broad timeframe helps us understand where you are in the process.</p>
-            <label className="conversation-field" htmlFor="enquiry-timeline">Expected start <span>Required</span></label>
-            <select
-              aria-invalid={Boolean(error && !answers.timeline)}
-              aria-describedby={error ? 'conversation-error' : undefined}
-              id="enquiry-timeline"
-              onChange={(event) => updateAnswer('timeline', event.target.value)}
-              required
-              value={answers.timeline}
-            >
-              <option value="">Choose a timeframe</option>
-              {timelineOptions.map((option) => <option key={option}>{option}</option>)}
-            </select>
-          </>
-        )}
-
-        {step === 6 && (
-          <>
-            <h3 ref={stepHeadingRef} tabIndex={-1}>How can we reach you?</h3>
-            <p className="conversation-hint">Your contact details will be added to the WhatsApp draft for you to review.</p>
-            <label className="conversation-field" htmlFor="enquiry-name">Full name <span>Required</span></label>
+            <h3 ref={stepHeadingRef} tabIndex={-1}>Your contact details</h3>
+            <p className="conversation-hint">Your WhatsApp or mobile number will be used to contact you about this project enquiry.</p>
+            <label className="conversation-field" htmlFor="enquiry-name">Name <span>Required</span></label>
             <input
               aria-invalid={Boolean(error && !answers.name.trim())}
               aria-describedby={error && !answers.name.trim() ? 'conversation-error' : undefined}
@@ -466,7 +495,7 @@ export function EnquiryForm() {
               required
               value={answers.name}
             />
-            <label className="conversation-field" htmlFor="enquiry-phone">Phone number <span>Required</span></label>
+            <label className="conversation-field" htmlFor="enquiry-phone">WhatsApp or mobile number <span>Required</span></label>
             <input
               aria-invalid={Boolean(error && answers.phone.trim() && !isValidPhone(answers.phone))}
               aria-describedby={error && answers.phone.trim() && !isValidPhone(answers.phone) ? 'conversation-error' : undefined}
@@ -475,7 +504,7 @@ export function EnquiryForm() {
               inputMode="tel"
               maxLength={30}
               onChange={(event) => updateAnswer('phone', event.target.value)}
-              placeholder="+91 91212 59407"
+              placeholder="Your mobile number"
               required
               type="tel"
               value={answers.phone}
@@ -495,45 +524,61 @@ export function EnquiryForm() {
           </>
         )}
 
-        {step === 7 && (
+        {step === 8 && (
           <>
             <h3 ref={stepHeadingRef} tabIndex={-1}>Review your enquiry.</h3>
-            <p className="conversation-hint">Check your details. You can go back to edit any answer before opening WhatsApp.</p>
+            <p className="conversation-hint">Check your details. Use Back to edit an answer before opening WhatsApp.</p>
             <dl className="conversation-summary">
               {summaryItems.map(({ label, value }) => (
                 <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
               ))}
             </dl>
-            <p className="conversation-privacy">Your answers remain in this page while you complete the form. This button opens a WhatsApp draft; review it there and tap Send to contact the team. Nothing is sent automatically.</p>
+            <p className="conversation-privacy">Submit Enquiry opens a WhatsApp draft to {seo.name}. Review it there and tap Send to contact the team. Nothing is sent or stored by this website.</p>
           </>
         )}
 
         {error && <p className="conversation-error" id="conversation-error" role="alert">{error}</p>}
       </div>
 
+      {step <= 5 && <p className="conversation-auto-advance-hint">Choose one option to continue automatically. Use Back to revise an earlier answer.</p>}
       <div className="conversation-controls">
-        <button
-          className="conversation-back"
-          disabled={step === 1}
-          onClick={() => {
-            setStep((current) => Math.max(1, current - 1))
-            setError('')
-          }}
-          type="button"
-        >
-          Back
-        </button>
-        {step < 7 ? (
-          <button className="button button-dark" type="submit">
+        {step > 1 && (
+          <button
+            className="conversation-back"
+            onClick={() => {
+              setError('')
+              moveToStep(Math.max(1, step - 1))
+            }}
+            type="button"
+          >
+            Back
+          </button>
+        )}
+        {(step === 6 || step === 7) && (
+          <button className="button button-dark conversation-continue" type="submit">
             Continue <ArrowIcon />
           </button>
-        ) : (
-          <a className="button button-dark" href={whatsappUrl} rel="noreferrer" target="_blank">
-            Send Enquiry on WhatsApp <ArrowIcon />
+        )}
+        {step === totalSteps && (
+          <a
+            aria-disabled={submissionStarted}
+            className="button button-dark conversation-submit"
+            href={whatsappUrl}
+            onClick={(event) => {
+              if (submissionStartedRef.current) {
+                event.preventDefault()
+                return
+              }
+              submissionStartedRef.current = true
+              setSubmissionStarted(true)
+            }}
+            rel="noreferrer"
+            target="_blank"
+          >
+            {submissionStarted ? 'WhatsApp Draft Opened' : 'Submit Enquiry'} <ArrowIcon />
           </a>
         )}
       </div>
-      {selectedOption && <p className="visually-hidden">Selected project type: {selectedOption.projectType}</p>}
     </form>
   )
 }
