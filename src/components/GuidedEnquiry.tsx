@@ -48,7 +48,7 @@ export function GuidedEnquiryTrigger({ children, className }: GuidedEnquiryTrigg
           <div>
             <p className="eyebrow">GUIDED PROJECT ENQUIRY</p>
             <h2 id={headingId}>Let’s talk about your project.</h2>
-            <p>Answer a few short questions. You can review your enquiry before opening a WhatsApp draft.</p>
+            <p>Choose your project type, add contact details and submit in two quick steps.</p>
           </div>
           <button
             aria-label="Close guided enquiry"

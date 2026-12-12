@@ -16,7 +16,7 @@ export function ContactPage() {
         label="CONTACT"
         title={<>Let’s begin<br /><em>with a conversation.</em></>}
         description={seo.profile.shortIntroduction}
-        image="/assets/founder-portrait-optimized.jpg"
+        image={seo.profile.founder.image}
         imageAlt={`${seo.profile.founder.name}, ${seo.profile.founder.role}`}
         imageCaption={`${seo.profile.founder.name} · ${seo.profile.founder.role}`}
         action={<Link className="button button-dark" to="#site-visit">Request a site visit <ArrowIcon /></Link>}
@@ -33,9 +33,9 @@ export function ContactPage() {
           <p className="contact-note">Prefer a direct message? <a href={whatsappHref} target="_blank" rel="noreferrer">WhatsApp us <ArrowIcon /></a></p>
         </div>
         <div className="contact-form-panel">
-          <p className="eyebrow">CONVERSATIONAL PROJECT ENQUIRY</p>
+          <p className="eyebrow">PROJECT ENQUIRY · TWO QUICK STEPS</p>
           <h2>A few details.<br /><em>A clear next step.</em></h2>
-          <p className="form-intro">Answer a few short questions at your own pace. Your answers remain in this page while you fill it out; the final step opens a WhatsApp draft for you to review and send. Nothing is sent automatically.</p>
+          <p className="form-intro">Choose a project category, then share your name and mobile number. Your enquiry is saved to the company’s lead system when you submit; WhatsApp is optional afterward.</p>
           <EnquiryForm />
         </div>
       </section>

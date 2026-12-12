@@ -10,16 +10,18 @@ type FounderIntroductionProps = {
   ctaLabel?: string
   onEnquiryClick?: () => void
   headingLevel?: 'h1' | 'h2'
+  showFullProfile?: boolean
 }
 
 export function FounderIntroduction({
   eyebrow,
   title = 'A conversation with the founder.',
   name = seo.profile.founder.name,
-  description = seo.profile.founder.biography,
+  description = seo.profile.founder.shortBio,
   ctaLabel = 'Request a site visit',
   onEnquiryClick,
   headingLevel = 'h2',
+  showFullProfile = false,
 }: FounderIntroductionProps) {
   const Heading = headingLevel
 
@@ -27,10 +29,8 @@ export function FounderIntroduction({
     <section className="founder-introduction section-pad" aria-labelledby="founder-introduction-heading">
       <figure className="founder-introduction-portrait">
         <img
-          src="/assets/founder-portrait-optimized.jpg"
+          src={seo.profile.founder.image}
           alt={`${name}, founder of ${seo.name}`}
-          width="1200"
-          height="1600"
           loading="lazy"
           decoding="async"
         />
@@ -45,6 +45,14 @@ export function FounderIntroduction({
           </div>
           <p className="founder-introduction-description">{description}</p>
         </div>
+        {showFullProfile && (
+          <div className="founder-introduction-profile">
+            <h3>Areas of focus</h3>
+            <ul>{seo.profile.founder.focusAreas.map((area) => <li key={area}>{area}</li>)}</ul>
+            <p><strong>Vision.</strong> {seo.profile.founder.vision}</p>
+            <p className="founder-introduction-motto">{seo.profile.motto}</p>
+          </div>
+        )}
         {onEnquiryClick ? (
           <button className="button button-dark" onClick={onEnquiryClick} type="button">{ctaLabel} <ArrowIcon /></button>
         ) : (

@@ -102,7 +102,7 @@ export function HomePhotoGallery() {
       </div>
 
       <button className="home-gallery-view-all" onClick={(event) => openGallery(event.currentTarget)} ref={triggerRef} type="button">
-        VIEW ALL PHOTOS <span aria-hidden="true">↗</span>
+        VIEW GALLERY <span aria-hidden="true">↗</span>
       </button>
 
       <dialog
@@ -125,7 +125,7 @@ export function HomePhotoGallery() {
         <div className="home-gallery-dialog-header">
           <div>
             <p className="eyebrow">THE PHOTO GALLERY</p>
-            <h2 id="home-gallery-dialog-heading">{selectedPhoto ? `PHOTO ${selectedPhoto.number}` : 'VIEW ALL PHOTOS'}</h2>
+            <h2 id="home-gallery-dialog-heading">{selectedPhoto ? `PHOTO ${selectedPhoto.number}` : 'VIEW GALLERY'}</h2>
             <p className="home-gallery-modal-disclosure">Reference imagery, not verified as completed Sky Rise projects.</p>
           </div>
           <button aria-label="Close photo gallery" className="home-gallery-close" onClick={closeGallery} ref={closeButtonRef} type="button">
@@ -160,7 +160,7 @@ export function HomePhotoGallery() {
               }}
             >
               <figure>
-                <GalleryImage photo={selectedPhoto} />
+                <GalleryImage contained photo={selectedPhoto} />
                 <figcaption>{selectedPhoto.caption}</figcaption>
               </figure>
               <nav aria-label="Photo navigation" className="home-gallery-navigation">
@@ -196,15 +196,17 @@ export function HomePhotoGallery() {
   )
 }
 
-function GalleryImage({ photo }: { photo: (typeof homeGalleryPhotos)[number] }) {
+function GalleryImage({ photo, contained = false }: { photo: (typeof homeGalleryPhotos)[number]; contained?: boolean }) {
   return (
-    <img
-      alt={photo.alt}
-      decoding="async"
-      height={photo.height}
-      loading="lazy"
-      src={photo.src}
-      width={photo.width}
-    />
+    <span className={`home-gallery-image${contained ? ' is-contained' : ''}`}>
+      <img
+        alt={photo.alt}
+        decoding="async"
+        height={photo.height}
+        loading="lazy"
+        src={photo.src}
+        width={photo.width}
+      />
+    </span>
   )
 }

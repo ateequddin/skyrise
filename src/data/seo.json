@@ -11,8 +11,17 @@
     "founder": {
       "name": "Mohd Naser Hussain",
       "role": "Founder & Managing Director",
-      "shortBio": "Mohd Naser Hussain founded The Sky Rise Constructions to offer reliable, quality-focused, customer-oriented construction services. His approach is guided by modern architectural thinking, sound engineering practices, transparent relationships and customer satisfaction.",
-      "biography": "Mohd Naser Hussain established The Sky Rise Constructions with a vision to provide reliable, quality-focused and customer-oriented construction services. His leadership is guided by modern architectural thinking, sound engineering practices, transparent business relationships and customer satisfaction. The company's work includes residential and independent-house construction, villas, commercial projects, civil engineering, structural works, project management and site supervision. His vision is to build a respected company recognised for quality, engineering standards, modern design, transparent practices, dependable project execution and lasting customer relationships."
+      "image": "https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/Confident%20Man%20in%20Black%20Tuxedo.png",
+      "shortBio": "Mohd Naser Hussain established The Sky Rise Constructions to provide reliable, high-quality and customer-focused construction services. His professional focus includes building construction, project execution, site development and quality construction solutions.",
+      "biography": "Mohd Naser Hussain established The Sky Rise Constructions with a vision to provide reliable, high-quality and customer-focused construction services. His professional focus includes building construction, project execution, site development and quality construction solutions. The company’s approach combines modern architectural design, sound engineering practices, transparency and customer satisfaction.",
+      "focusAreas": [
+        "Residential and independent house construction",
+        "Villa and commercial construction",
+        "Civil and structural works",
+        "Project management and site supervision",
+        "Quality control and modern construction planning"
+      ],
+      "vision": "To build a trusted and respected construction company through quality workmanship, strong engineering standards, modern design, transparency, timely execution and long-term customer relationships."
     }
   },
   "address": {

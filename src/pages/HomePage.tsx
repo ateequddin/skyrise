@@ -154,7 +154,7 @@ export function HomePage() {
         <div className="home-estimator-preview">
           <div className="home-estimator-preview-header">
             <span>PROJECT OUTLINE</span>
-            <span>01—04</span>
+            <span>01—02</span>
           </div>
           <fieldset className="home-estimator-type-select">
             <legend>What kind of project are you planning?</legend>

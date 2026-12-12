@@ -6,7 +6,12 @@ import seo from '../data/seo.json'
 export function AboutPage() {
   return (
     <PageShell className="about-page">
-      <FounderIntroduction eyebrow="01 / A PERSONAL INTRODUCTION" headingLevel="h1" />
+      <FounderIntroduction
+        description={seo.profile.founder.biography}
+        eyebrow="01 / A PERSONAL INTRODUCTION"
+        headingLevel="h1"
+        showFullProfile
+      />
       <section className="about-company-profile section-pad" aria-labelledby="about-company-heading">
         <div>
           <p className="eyebrow">THE COMPANY</p>

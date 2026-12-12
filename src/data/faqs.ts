@@ -122,7 +122,7 @@ export const faqs: FaqEntry[] = [
   {
     category: 'Enquiries',
     question: 'What happens after I prepare an enquiry?',
-    answer: 'The form opens a prefilled WhatsApp draft for you to review. Your answers remain in the page while you complete the form; nothing is sent to the team until you choose to tap Send in WhatsApp.',
+    answer: 'After you submit the short form, your enquiry is saved in the website lead system and you receive a reference. The team can use your mobile number to follow up. Opening WhatsApp afterward is optional.',
     link: { href: '/contact#site-visit', label: 'Start a guided project enquiry' },
   },
 ]

@@ -220,7 +220,7 @@ export function Footer({ showCta = true }: { showCta?: boolean }) {
             <div className="footer-column footer-contact">
               <p className="eyebrow eyebrow-light">Contact</p>
               <a href={telephoneHref}>{seo.telephone}</a>
-              <a href={whatsappHref} target="_blank" rel="noreferrer">WhatsApp enquiry <ArrowIcon /></a>
+              <Link to="/contact#site-visit">Start a project enquiry <ArrowIcon /></Link>
             </div>
           </div>
           <div className="footer-wordmark" aria-hidden="true">SKY RISE</div>
