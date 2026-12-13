@@ -4,53 +4,97 @@ A React, TypeScript and Vite website for The Sky Rise Constructions, with Home, 
 
 ## Development
 
-Use Node.js 22.13 or later. Install packages and run the website and its API together:
+Use Node.js 22.13 or later:
 
 ```sh
 npm install
 npm run dev
 ```
 
-The enquiry API runs at `127.0.0.1:4174`; Vite proxies same-origin `/api` requests to it. Local leads and admin accounts are stored in `.data/skyrise-development.sqlite`, which is ignored by Git. No default admin account or password is created.
+The website runs through Vite and the enquiry API runs at `127.0.0.1:4174`. Every enquiry page sends submissions to the same API. The API requires a configured Google Sheet and both administrator password hashes; it fails at startup if these are missing instead of silently falling back to local storage.
 
-Create the first local administrator in an interactive terminal:
+## Connect one Google Sheet
 
-```sh
-npm run admin:create
+1. Create a Google Cloud project and enable the **Google Sheets API**.
+2. Create a service account and a JSON key. Keep the key outside the repository and add its full JSON contents to the hosting platform's secret manager as `GOOGLE_SERVICE_ACCOUNT_JSON`.
+3. Create one Google spreadsheet. Copy its ID from the URL (`/spreadsheets/d/<ID>/edit`) and share the spreadsheet with the service account's `client_email` as an **Editor**. Do not enable public link access.
+4. Configure the environment variables below. The API creates a `Leads` tab and its header row if the tab is missing or blank. A tab with a different non-empty header is rejected rather than overwritten.
+
+```text
+GOOGLE_SERVICE_ACCOUNT_JSON=<service-account JSON stored as a server secret>
+GOOGLE_SHEETS_SPREADSHEET_ID=<spreadsheet ID>
+GOOGLE_SHEETS_TAB=Leads
 ```
 
-The command asks for a username and a password of at least 14 characters; password input is not echoed. Run it in the same environment and with the same `DATABASE_PATH` as the API.
+The `Leads` header row is:
 
-## Lead CRM and production deployment
+```text
+Lead ID | Submission ID | Name | Phone / WhatsApp | Email | Project type | Project location | Selected requirements (JSON) | Source page | Submitted at | Lead status | Admin notes | Updated at
+```
 
-The public enquiry form saves to a single SQLite database through the Node API. The admin interface is available at `/admin`. Admin passwords are scrypt-hashed; admin sessions use opaque, hashed database tokens in HttpOnly, SameSite cookies and expire after eight hours. Public submissions and sign-in attempts have basic rate limits. Lead requests are validated on the server, include a honeypot field, and use an idempotency key to avoid duplicate records after retries.
+For local PowerShell development, load the service-account JSON from a private file outside the repository and set the spreadsheet ID in the same terminal before starting `npm run dev`:
 
-Production needs a Node.js host with a persistent writable volume and a single application instance for SQLite. Configure these environment variables in the hosting platform (never in frontend `VITE_` variables):
+```powershell
+$env:GOOGLE_SERVICE_ACCOUNT_JSON = Get-Content -LiteralPath 'D:\private\google-service-account.json' -Raw
+$env:GOOGLE_SHEETS_SPREADSHEET_ID = '<spreadsheet ID>'
+$env:GOOGLE_SHEETS_TAB = 'Leads'
+```
+
+The server uses Google service-account authentication with the Sheets API scope. Credentials are only read server-side; they are never included in the frontend bundle or sent to visitors.
+
+## Admin accounts
+
+Both administrators use the existing dashboard and have the same permissions:
+
+- Ateeq: `http://localhost:5173/admin` locally; `https://your-verified-domain/admin` in production.
+- Shoaib: `http://localhost:5173/admin` locally; `https://your-verified-domain/admin` in production.
+
+Create a separate memorable passphrase for each account. In an interactive terminal, run:
+
+```sh
+npm run admin:hash-password -- Ateeq
+npm run admin:hash-password -- Shoaib
+```
+
+Each command prompts for the passphrase twice without echoing it and prints a salted scrypt hash assignment. Put each assignment in the server's secret manager as `ADMIN_ATEEQ_PASSWORD_HASH` and `ADMIN_SHOAIB_PASSWORD_HASH`, respectively. Use passphrases of at least 14 characters; four unrelated words are a memorable option. Never put the passphrase or generated hash in frontend code, a committed file, or this README.
+
+Generate a session signing key once, then store it as the server secret `ADMIN_SESSION_SECRET`:
+
+```powershell
+node -p "require('node:crypto').randomBytes(32).toString('hex')"
+```
+
+Admin sessions are HttpOnly, SameSite cookies, expire after eight hours, and are invalidated on application restart or when the corresponding password hash changes. To change a password, rerun `npm run admin:hash-password -- Ateeq` or `npm run admin:hash-password -- Shoaib`, replace that admin's hash in the server secret manager, and restart the API. No admin passwords or sessions are stored in the Google Sheet.
+
+## Shared CRM and lead storage
+
+The Google spreadsheet configured by `GOOGLE_SHEETS_SPREADSHEET_ID` is the single lead database for the entire site. Each successful submission appends one row containing the customer name, phone, optional email, project type, selected requirements, source page, submission time, lead status, and admin notes. A submission ID prevents retry duplicates. Status changes, notes, deletion, search, filters, dashboard totals, recent enquiries, and CSV export all use that same sheet. Ateeq and Shoaib see and manage the same rows through `/admin`.
+
+The application does not use SQLite or browser `localStorage` for leads. The old ignored local file `.data/skyrise-development.sqlite` is not read or modified by this implementation; at the last inspection it contained no admin accounts or leads. It is left on disk as a precaution and can be removed manually after confirming that no other process needs it.
+
+Keep the spreadsheet private and restrict its editor list to the service account and authorized business staff. Protect access to service-account and password-hash secrets. Google Sheets version history and the admin dashboard's **Export CSV** action can be used for recovery copies; store exported copies in a private location. The API requires a single application instance so its write queue can serialize updates and avoid duplicate rows.
+
+## Production deployment
+
+Use a Node.js host reachable by the website, run a single API instance, terminate TLS at the host or trusted reverse proxy, and configure these server-side environment variables:
 
 - `NODE_ENV=production`
-- `PUBLIC_ORIGIN=https://your-verified-domain` — the exact HTTPS origin, with no path or trailing route
-- `DATABASE_PATH=/path/on/persistent-volume/skyrise.sqlite`
-- `PORT` — the port supplied by the host, if applicable
-- `TRUST_PROXY` — only when running behind a reverse proxy; set this to that trusted proxy's exact address or range, never `true` or `*`
+- `PUBLIC_ORIGIN=https://your-verified-domain` — exact HTTPS origin, with no path
+- `GOOGLE_SERVICE_ACCOUNT_JSON` — service-account JSON in the host's secret manager
+- `GOOGLE_SHEETS_SPREADSHEET_ID` — ID of the one private CRM spreadsheet
+- `GOOGLE_SHEETS_TAB=Leads` — optional; defaults to `Leads`
+- `ADMIN_ATEEQ_PASSWORD_HASH` and `ADMIN_SHOAIB_PASSWORD_HASH` — generated with the command above
+- `ADMIN_SESSION_SECRET` — random secret of at least 32 characters
+- `PORT` — if required by the host
+- `TRUST_PROXY` — only if behind a reverse proxy; set to its exact trusted address or range, never `true` or `*`
 
-Set `VITE_SITE_URL` to the same verified production origin when building. Then run:
+Set `VITE_SITE_URL` to the verified production origin when building. Then run:
 
 ```sh
 npm run build
 npm start
-npm run admin:create
 ```
 
-Create the admin account after setting the production database path and environment. The admin-creation command must run in an interactive terminal attached to the same persistent database used by the deployed API. Do not put admin passwords, database credentials or private keys in source code or `VITE_` variables.
+Do not deploy service-account keys, session secrets, or admin hash values in `VITE_` variables. Do not put credential files in the website's public directory. The Vite development server denies `.data` and database-file paths; the production API serves only the built `dist` directory.
 
-Terminate TLS at the hosting platform or trusted reverse proxy. Restrict access to the database volume, enable volume encryption and backups, and define an appropriate lead retention/deletion policy for the business. The CRM deliberately does not log submitted lead fields. The built-in rate limiter is process-local; multi-instance deployments need a shared rate-limit store and a multi-writer database such as managed PostgreSQL before scaling out. Do not deploy SQLite on an ephemeral filesystem.
-
-Submissions are stored only after the visitor explicitly submits the two-step enquiry. The success state appears only after the API confirms the database write. WhatsApp is offered afterward as an optional channel. The admin API requires authentication for lead data, status changes, notes, deletion and CSV export.
-
-## Production and existing tools
-
-The build generates route-specific HTML metadata, canonical URLs, JSON-LD, `sitemap.xml`, and the sitemap directive in `robots.txt`. Without a verified `VITE_SITE_URL`, it omits origin-dependent URLs and the sitemap rather than publishing placeholders. The build also creates static HTML entry points for public routes and a `404.html` with `noindex`.
-
-The construction cost estimator intentionally shows no monetary estimate until company-approved rates and assumptions are added to `src/data/constructionPricing.ts`. The home configurator and cost estimator each create a short project brief, which can be carried into the shared enquiry form. Neither tool saves a lead until the visitor submits their contact details.
-
-The company was established in June 2014. Founder and company information is maintained in `src/data/seo.json`; no founder personal experience years, qualifications or awards are claimed. Gallery imagery is presented as reference material, not as verified completed Sky Rise projects.
+The build generates route-specific metadata, canonical URLs, JSON-LD, `sitemap.xml`, and a sitemap directive in `robots.txt`. Without a verified `VITE_SITE_URL`, it omits origin-dependent URLs and the sitemap rather than publishing placeholders. The cost estimator intentionally shows no monetary estimate until company-approved rates and assumptions are added to `src/data/constructionPricing.ts`. The company was established in June 2014; no founder personal experience years, qualifications, or awards are claimed.

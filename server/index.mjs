@@ -1,21 +1,28 @@
-import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto'
-import { promisify } from 'node:util'
+import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 import express from 'express'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
-import { openDatabase } from './database.mjs'
+import {
+  createAdminSession,
+  loadAdminCredentials,
+  loadAdminSessionSecret,
+  verifyAdminPassword,
+  verifyAdminSession,
+  adminSessionDurationMs,
+} from './adminAuth.mjs'
+import { createGoogleSheetsStoreFromEnv } from './googleSheetsStore.mjs'
 import { cleanText, isValidPhone, leadStatuses, projectCategories, validateLead } from './validation.mjs'
 
-const scrypt = promisify(scryptCallback)
 const app = express()
-const database = openDatabase()
 const isProduction = process.env.NODE_ENV === 'production'
 const port = Number(process.env.PORT || 4174)
 const sessionCookie = isProduction ? '__Host-skyrise_admin' : 'skyrise_admin'
-const sessionDurationMs = 8 * 60 * 60 * 1000
-const dummySalt = Buffer.alloc(16, 7)
-const dummyHash = Buffer.alloc(64)
+const adminCredentials = loadAdminCredentials()
+const sessionSecret = loadAdminSessionSecret(process.env, isProduction)
+const sessionInstanceId = randomUUID()
+const revokedSessions = new Map()
+const sheetsStore = createGoogleSheetsStoreFromEnv()
 
 function configuredOrigin() {
   const configured = process.env.PUBLIC_ORIGIN?.trim()
@@ -46,6 +53,8 @@ if (!isProduction) {
     for (const devPort of [5173, 5174, 4173]) allowedOrigins.add(`http://${host}:${devPort}`)
   }
 }
+
+await sheetsStore.initialize()
 
 if (process.env.TRUST_PROXY?.trim()) {
   const trustProxy = process.env.TRUST_PROXY.trim()
@@ -91,10 +100,6 @@ function verifyOrigin(request, response, next) {
   next()
 }
 
-function hashToken(token) {
-  return createHash('sha256').update(token).digest('hex')
-}
-
 function readCookie(request, name) {
   const cookieHeader = request.headers.cookie
   if (!cookieHeader) return ''
@@ -123,25 +128,15 @@ function clearSessionCookie(response) {
 
 function requireAdmin(request, response, next) {
   const token = readCookie(request, sessionCookie)
-  if (!token || token.length > 128) {
-    response.status(401).json({ error: 'Sign in to manage enquiries.' })
-    return
-  }
-
-  const session = database.prepare(`
-    SELECT admins.id, admins.username
-    FROM admin_sessions
-    JOIN admins ON admins.id = admin_sessions.admin_id
-    WHERE admin_sessions.token_hash = ? AND admin_sessions.expires_at > ?
-  `).get(hashToken(token), new Date().toISOString())
-
+  const session = verifyAdminSession(token, adminCredentials, sessionSecret, sessionInstanceId, revokedSessions)
   if (!session) {
-    database.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').run(hashToken(token))
-    clearSessionCookie(response)
-    response.status(401).json({ error: 'Your admin session has expired. Sign in again.' })
+    if (token) clearSessionCookie(response)
+    response.status(401).json({
+      error: token ? 'Your admin session has expired. Sign in again.' : 'Sign in to manage enquiries.',
+    })
     return
   }
-  request.admin = session
+  request.admin = { username: session.username }
   next()
 }
 
@@ -152,8 +147,6 @@ function escapeCsv(value) {
 }
 
 function selectedFilters(query) {
-  const filters = []
-  const values = []
   const search = typeof query.search === 'string' ? cleanText(query.search, 120) : ''
   const status = typeof query.status === 'string' ? query.status : ''
   const category = typeof query.category === 'string' ? query.category : ''
@@ -161,115 +154,40 @@ function selectedFilters(query) {
   if (search === null) return { error: 'Search must be 120 characters or fewer.' }
   if (status && !leadStatuses.includes(status)) return { error: 'Choose a valid lead status.' }
   if (category && !projectCategories.includes(category)) return { error: 'Choose a valid project category.' }
-  if (search) {
-    filters.push('(instr(lower(name), lower(?)) > 0 OR instr(lower(phone), lower(?)) > 0)')
-    values.push(search, search)
-  }
-  if (status) {
-    filters.push('status = ?')
-    values.push(status)
-  }
-  if (category) {
-    filters.push('project_category = ?')
-    values.push(category)
-  }
-
-  return {
-    where: filters.length ? `WHERE ${filters.join(' AND ')}` : '',
-    values,
-  }
+  return { search, status, category }
 }
 
-function leadRow(row) {
-  let projectDetails = {}
-  try {
-    projectDetails = JSON.parse(row.project_details_json)
-  } catch {
-    projectDetails = {}
-  }
-  return {
-    id: row.id,
-    name: row.name,
-    phone: row.phone,
-    email: row.email,
-    projectCategory: row.project_category,
-    projectLocation: row.project_location,
-    projectDetails,
-    sourcePage: row.source_page,
-    status: row.status,
-    adminNotes: row.admin_notes,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  }
+function filterLeads(leads, filters) {
+  const search = filters.search.toLowerCase()
+  return leads
+    .filter((lead) => (
+      (!search || lead.name.toLowerCase().includes(search) || lead.phone.toLowerCase().includes(search))
+      && (!filters.status || lead.status === filters.status)
+      && (!filters.category || lead.projectCategory === filters.category)
+    ))
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
 }
 
 app.get('/api/health', (_request, response) => {
   response.json({ status: 'ok' })
 })
 
-app.post('/api/leads', leadLimiter, verifyOrigin, (request, response) => {
+app.post('/api/leads', leadLimiter, verifyOrigin, async (request, response) => {
   const result = validateLead(request.body)
   if (result.error) {
     response.status(400).json({ error: result.error })
     return
   }
 
-  const { lead } = result
-  const existing = database.prepare('SELECT id FROM leads WHERE submission_id = ?').get(lead.submissionId)
-  if (existing) {
-    response.status(200).json({ leadId: existing.id, duplicate: true })
-    return
-  }
-
-  const leadId = randomUUID()
-  const now = new Date().toISOString()
-  database.prepare(`
-    INSERT INTO leads (
-      id, submission_id, name, phone, email, project_category,
-      project_location, project_details_json, source_page, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(submission_id) DO NOTHING
-  `).run(
-    leadId,
-    lead.submissionId,
-    lead.name,
-    lead.phone,
-    lead.email || null,
-    lead.projectCategory,
-    lead.projectLocation || null,
-    JSON.stringify(lead.projectDetails),
-    lead.sourcePage,
-    now,
-    now,
-  )
-
-  const saved = database.prepare('SELECT id FROM leads WHERE submission_id = ?').get(lead.submissionId)
-  if (!saved) {
-    response.status(500).json({ error: 'The enquiry could not be saved. Please try again.' })
-    return
-  }
-  response.status(saved.id === leadId ? 201 : 200).json({
-    leadId: saved.id,
-    ...(saved.id !== leadId ? { duplicate: true } : {}),
-  })
+  const saved = await sheetsStore.createLead(result.lead)
+  response.status(saved.duplicate ? 200 : 201).json(saved)
 })
 
 app.get('/api/admin/session', (request, response) => {
   const token = readCookie(request, sessionCookie)
-  if (!token || token.length > 128) {
-    response.json({ authenticated: false })
-    return
-  }
-  const session = database.prepare(`
-    SELECT admins.username
-    FROM admin_sessions
-    JOIN admins ON admins.id = admin_sessions.admin_id
-    WHERE admin_sessions.token_hash = ? AND admin_sessions.expires_at > ?
-  `).get(hashToken(token), new Date().toISOString())
-
+  const session = verifyAdminSession(token, adminCredentials, sessionSecret, sessionInstanceId, revokedSessions)
   if (!session) {
-    database.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').run(hashToken(token))
-    clearSessionCookie(response)
+    if (token) clearSessionCookie(response)
     response.json({ authenticated: false })
     return
   }
@@ -285,28 +203,19 @@ app.post('/api/admin/login', loginLimiter, verifyOrigin, async (request, respons
       return
     }
 
-    const admin = database.prepare('SELECT id, username, password_salt, password_hash FROM admins WHERE username = ? COLLATE NOCASE').get(username)
-    const salt = admin ? Buffer.from(admin.password_salt, 'hex') : dummySalt
-    const expectedHash = admin ? Buffer.from(admin.password_hash, 'hex') : dummyHash
-    const suppliedHash = await scrypt(password, salt, 64)
-    const matches = timingSafeEqual(expectedHash, suppliedHash)
-    if (!admin || !matches) {
+    const admin = await verifyAdminPassword(username, password, adminCredentials)
+    if (!admin) {
       response.status(401).json({ error: 'The username or password is not correct.' })
       return
     }
 
-    const token = randomBytes(32).toString('base64url')
-    const now = new Date()
-    const expiresAt = new Date(now.getTime() + sessionDurationMs).toISOString()
-    database.prepare('DELETE FROM admin_sessions WHERE expires_at <= ?').run(now.toISOString())
-    database.prepare('INSERT INTO admin_sessions (token_hash, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
-      .run(hashToken(token), admin.id, now.toISOString(), expiresAt)
+    const token = createAdminSession(admin, sessionSecret, sessionInstanceId)
     response.cookie(sessionCookie, token, {
       httpOnly: true,
       sameSite: 'strict',
       secure: isProduction,
       path: '/',
-      maxAge: sessionDurationMs,
+      maxAge: adminSessionDurationMs,
     })
     response.json({ authenticated: true, username: admin.username })
   } catch (error) {
@@ -316,72 +225,69 @@ app.post('/api/admin/login', loginLimiter, verifyOrigin, async (request, respons
 
 app.post('/api/admin/logout', verifyOrigin, (request, response) => {
   const token = readCookie(request, sessionCookie)
-  if (token) database.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').run(hashToken(token))
+  const session = verifyAdminSession(token, adminCredentials, sessionSecret, sessionInstanceId, revokedSessions)
+  if (session) revokedSessions.set(session.id, session.expiresAt)
   clearSessionCookie(response)
   response.status(204).end()
 })
 
 app.use('/api/admin', requireAdmin)
 
-app.get('/api/admin/summary', (_request, response) => {
-  const counts = database.prepare(`
-    SELECT
-      COUNT(*) AS total,
-      SUM(status = 'New') AS new,
-      SUM(status = 'Contacted') AS contacted,
-      SUM(status = 'Qualified') AS qualified,
-      SUM(status = 'Converted') AS converted,
-      SUM(status = 'Lost') AS lost
-    FROM leads
-  `).get()
-  const recent = database.prepare(`
-    SELECT id, name, phone, project_category, project_location, status, created_at
-    FROM leads ORDER BY created_at DESC LIMIT 8
-  `).all()
+app.get('/api/admin/summary', async (_request, response) => {
+  const leads = await sheetsStore.listLeads()
+  const counts = {
+    total: leads.length,
+    new: 0,
+    contacted: 0,
+    qualified: 0,
+    converted: 0,
+    lost: 0,
+  }
+  for (const lead of leads) {
+    const status = lead.status.toLowerCase()
+    if (Object.hasOwn(counts, status)) counts[status] += 1
+  }
+  const recent = filterLeads(leads, { search: '', status: '', category: '' }).slice(0, 8)
   response.json({
-    counts: Object.fromEntries(Object.entries(counts).map(([key, value]) => [key, Number(value || 0)])),
-    recent: recent.map((row) => ({
-      id: row.id,
-      name: row.name,
-      phone: row.phone,
-      projectCategory: row.project_category,
-      projectLocation: row.project_location,
-      status: row.status,
-      createdAt: row.created_at,
+    counts,
+    recent: recent.map((lead) => ({
+      id: lead.id,
+      name: lead.name,
+      phone: lead.phone,
+      projectCategory: lead.projectCategory,
+      projectLocation: lead.projectLocation,
+      status: lead.status,
+      createdAt: lead.createdAt,
     })),
   })
 })
 
-app.get('/api/admin/leads', (request, response) => {
+app.get('/api/admin/leads', async (request, response) => {
   const filters = selectedFilters(request.query)
   if (filters.error) {
     response.status(400).json({ error: filters.error })
     return
   }
-  const rows = database.prepare(`
-    SELECT * FROM leads ${filters.where} ORDER BY created_at DESC
-  `).all(...filters.values)
-  response.json({ leads: rows.map(leadRow) })
+  const leads = filterLeads(await sheetsStore.listLeads(), filters)
+  response.json({ leads })
 })
 
-app.get('/api/admin/leads/export.csv', (request, response) => {
+app.get('/api/admin/leads/export.csv', async (request, response) => {
   const filters = selectedFilters(request.query)
   if (filters.error) {
     response.status(400).json({ error: filters.error })
     return
   }
-  const rows = database.prepare(`
-    SELECT * FROM leads ${filters.where} ORDER BY created_at DESC
-  `).all(...filters.values)
+  const leads = filterLeads(await sheetsStore.listLeads(), filters)
   const headers = [
     'Lead ID', 'Customer name', 'Mobile / WhatsApp', 'Email', 'Project category',
     'Project location', 'Project details', 'Enquiry source', 'Received at',
     'Status', 'Admin notes',
   ]
-  const csvRows = rows.map((row) => [
-    row.id, row.name, row.phone, row.email, row.project_category,
-    row.project_location, row.project_details_json, row.source_page,
-    row.created_at, row.status, row.admin_notes,
+  const csvRows = leads.map((lead) => [
+    lead.id, lead.name, lead.phone, lead.email, lead.projectCategory,
+    lead.projectLocation, JSON.stringify(lead.projectDetails), lead.sourcePage,
+    lead.createdAt, lead.status, lead.adminNotes,
   ])
   response.setHeader('Content-Type', 'text/csv; charset=utf-8')
   response.setHeader('Content-Disposition', 'attachment; filename="sky-rise-leads.csv"')
@@ -389,16 +295,16 @@ app.get('/api/admin/leads/export.csv', (request, response) => {
   response.send([headers, ...csvRows].map((row) => row.map(escapeCsv).join(',')).join('\r\n'))
 })
 
-app.get('/api/admin/leads/:id', (request, response) => {
-  const row = database.prepare('SELECT * FROM leads WHERE id = ?').get(request.params.id)
-  if (!row) {
+app.get('/api/admin/leads/:id', async (request, response) => {
+  const lead = await sheetsStore.getLead(request.params.id)
+  if (!lead) {
     response.status(404).json({ error: 'Lead not found.' })
     return
   }
-  response.json({ lead: leadRow(row) })
+  response.json({ lead })
 })
 
-app.patch('/api/admin/leads/:id', verifyOrigin, (request, response) => {
+app.patch('/api/admin/leads/:id', verifyOrigin, async (request, response) => {
   const body = request.body
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     response.status(400).json({ error: 'Submit valid lead changes.' })
@@ -419,26 +325,19 @@ app.patch('/api/admin/leads/:id', verifyOrigin, (request, response) => {
     response.status(400).json({ error: 'Admin notes must be 4,000 characters or fewer.' })
     return
   }
-  const existing = database.prepare('SELECT id FROM leads WHERE id = ?').get(request.params.id)
-  if (!existing) {
+  const changes = {}
+  if (hasStatus) changes.status = body.status
+  if (hasNotes) changes.adminNotes = notes
+  const updated = await sheetsStore.updateLead(request.params.id, changes)
+  if (!updated) {
     response.status(404).json({ error: 'Lead not found.' })
     return
   }
-  if (hasStatus) {
-    database.prepare('UPDATE leads SET status = ?, updated_at = ? WHERE id = ?')
-      .run(body.status, new Date().toISOString(), request.params.id)
-  }
-  if (hasNotes) {
-    database.prepare('UPDATE leads SET admin_notes = ?, updated_at = ? WHERE id = ?')
-      .run(notes, new Date().toISOString(), request.params.id)
-  }
-  const updated = database.prepare('SELECT * FROM leads WHERE id = ?').get(request.params.id)
-  response.json({ lead: leadRow(updated) })
+  response.json({ lead: updated })
 })
 
-app.delete('/api/admin/leads/:id', verifyOrigin, (request, response) => {
-  const result = database.prepare('DELETE FROM leads WHERE id = ?').run(request.params.id)
-  if (!result.changes) {
+app.delete('/api/admin/leads/:id', verifyOrigin, async (request, response) => {
+  if (!await sheetsStore.deleteLead(request.params.id)) {
     response.status(404).json({ error: 'Lead not found.' })
     return
   }
@@ -480,7 +379,6 @@ const server = app.listen(port, host, () => {
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
     server.close(() => {
-      database.close()
       process.exit(0)
     })
   })
