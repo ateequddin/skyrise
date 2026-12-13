@@ -94,6 +94,8 @@ npm run build
 npm start
 ```
 
+The Vercel deployment rewrites `/api/*` requests to `https://skyrise-h1hf.onrender.com/api/*` through `vercel.json`. This keeps CRM requests same-origin in the browser so the admin session cookie continues to work; no API base URL variable is needed in Vercel. On Render, set `PUBLIC_ORIGIN` to `https://skyrise-phi.vercel.app` (or the exact production frontend origin if using a custom domain).
+
 Do not deploy service-account keys, session secrets, or admin hash values in `VITE_` variables. Do not put credential files in the website's public directory. The Vite development server denies `.data` and database-file paths; the production API serves only the built `dist` directory.
 
 The build generates route-specific metadata, canonical URLs, JSON-LD, `sitemap.xml`, and a sitemap directive in `robots.txt`. Without a verified `VITE_SITE_URL`, it omits origin-dependent URLs and the sitemap rather than publishing placeholders. The cost estimator intentionally shows no monetary estimate until company-approved rates and assumptions are added to `src/data/constructionPricing.ts`. The company was established in June 2014; no founder personal experience years, qualifications, or awards are claimed.
