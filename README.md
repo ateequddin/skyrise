@@ -42,21 +42,20 @@ $env:GOOGLE_SHEETS_TAB = 'Leads'
 
 The server uses Google service-account authentication with the Sheets API scope. Credentials are only read server-side; they are never included in the frontend bundle or sent to visitors.
 
-## Admin accounts
+## Admin account
 
-Both administrators use the existing dashboard and have the same permissions:
+The only supported administrator is Shoaib, who signs in at:
 
-- Ateeq: `http://localhost:5173/admin` locally; `https://your-verified-domain/admin` in production.
-- Shoaib: `http://localhost:5173/admin` locally; `https://your-verified-domain/admin` in production.
+- Local: `http://localhost:5173/admin`
+- Production: `https://your-verified-domain/admin`
 
-Create a separate memorable passphrase for each account. In an interactive terminal, run:
+Create or rotate Shoaib's memorable passphrase in an interactive terminal:
 
 ```sh
-npm run admin:hash-password -- Ateeq
 npm run admin:hash-password -- Shoaib
 ```
 
-Each command prompts for the passphrase twice without echoing it and prints a salted scrypt hash assignment. Put each assignment in the server's secret manager as `ADMIN_ATEEQ_PASSWORD_HASH` and `ADMIN_SHOAIB_PASSWORD_HASH`, respectively. Use passphrases of at least 14 characters; four unrelated words are a memorable option. Never put the passphrase or generated hash in frontend code, a committed file, or this README.
+The command prompts for the passphrase twice without echoing it and prints a salted scrypt hash assignment. Set it in the server's secret manager as `ADMIN_SHOAIB_PASSWORD_HASH`. Passwords must be 14-200 characters; four unrelated words are a memorable option. Never put the passphrase or generated hash in frontend code, a committed file, or this README. Remove the obsolete `ADMIN_ATEEQ_PASSWORD_HASH` from the deployment secret manager; the application no longer loads or accepts it.
 
 Generate a session signing key once, then store it as the server secret `ADMIN_SESSION_SECRET`:
 
@@ -64,11 +63,11 @@ Generate a session signing key once, then store it as the server secret `ADMIN_S
 node -p "require('node:crypto').randomBytes(32).toString('hex')"
 ```
 
-Admin sessions are HttpOnly, SameSite cookies, expire after eight hours, and are invalidated on application restart or when the corresponding password hash changes. To change a password, rerun `npm run admin:hash-password -- Ateeq` or `npm run admin:hash-password -- Shoaib`, replace that admin's hash in the server secret manager, and restart the API. No admin passwords or sessions are stored in the Google Sheet.
+Admin sessions are HttpOnly, SameSite cookies, expire after eight hours, and are invalidated on application restart or when Shoaib's password hash changes. To change the password, rerun `npm run admin:hash-password -- Shoaib`, replace `ADMIN_SHOAIB_PASSWORD_HASH` in the server secret manager, and restart the API. No admin password or session is stored in the Google Sheet.
 
 ## Shared CRM and lead storage
 
-The Google spreadsheet configured by `GOOGLE_SHEETS_SPREADSHEET_ID` is the single lead database for the entire site. Each successful submission appends one row containing the customer name, phone, optional email, project type, selected requirements, source page, submission time, lead status, and admin notes. A submission ID prevents retry duplicates. Status changes, notes, deletion, search, filters, dashboard totals, recent enquiries, and CSV export all use that same sheet. Ateeq and Shoaib see and manage the same rows through `/admin`.
+The Google spreadsheet configured by `GOOGLE_SHEETS_SPREADSHEET_ID` is the single lead database for the entire site. Each successful submission appends one row containing the customer name, phone, optional email, project type, selected requirements, source page, submission time, lead status, and admin notes. A submission ID prevents retry duplicates. Status changes, notes, deletion, search, filters, dashboard totals, recent enquiries, and CSV export all use that same sheet. Shoaib manages the rows through `/admin`.
 
 The application does not use SQLite or browser `localStorage` for leads. The old ignored local file `.data/skyrise-development.sqlite` is not read or modified by this implementation; at the last inspection it contained no admin accounts or leads. It is left on disk as a precaution and can be removed manually after confirming that no other process needs it.
 
@@ -83,7 +82,7 @@ Use a Node.js host reachable by the website, run a single API instance, terminat
 - `GOOGLE_SERVICE_ACCOUNT_JSON` — service-account JSON in the host's secret manager
 - `GOOGLE_SHEETS_SPREADSHEET_ID` — ID of the one private CRM spreadsheet
 - `GOOGLE_SHEETS_TAB=Leads` — optional; defaults to `Leads`
-- `ADMIN_ATEEQ_PASSWORD_HASH` and `ADMIN_SHOAIB_PASSWORD_HASH` — generated with the command above
+- `ADMIN_SHOAIB_PASSWORD_HASH` — generated with the command above
 - `ADMIN_SESSION_SECRET` — random secret of at least 32 characters
 - `PORT` — if required by the host
 - `TRUST_PROXY` — only if behind a reverse proxy; set to its exact trusted address or range, never `true` or `*`

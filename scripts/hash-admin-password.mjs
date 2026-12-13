@@ -4,7 +4,6 @@ import { promisify } from 'node:util'
 
 const scrypt = promisify(scryptCallback)
 const adminEnvironmentNames = {
-  ateeq: 'ADMIN_ATEEQ_PASSWORD_HASH',
   shoaib: 'ADMIN_SHOAIB_PASSWORD_HASH',
 }
 
@@ -51,7 +50,7 @@ try {
   const username = usernameValue?.trim().toLowerCase()
   const environmentName = adminEnvironmentNames[username]
   if (!environmentName || extraArgs.length) {
-    throw new Error('Usage: npm run admin:hash-password -- Ateeq|Shoaib')
+    throw new Error('Usage: npm run admin:hash-password -- Shoaib')
   }
 
   const password = await askSecret('New passphrase (14-200 characters): ')

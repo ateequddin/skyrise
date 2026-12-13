@@ -14,38 +14,39 @@ const scrypt = promisify(scryptCallback)
 
 async function setupCredentials() {
   const credentials = {}
-  const passwords = new Map()
-  for (const username of ['Ateeq', 'Shoaib']) {
-    const password = randomBytes(24).toString('base64url')
-    const salt = randomBytes(16)
-    const hash = await scrypt(password, salt, 64)
-    credentials[`ADMIN_${username.toUpperCase()}_PASSWORD_HASH`] = `${salt.toString('hex')}:${hash.toString('hex')}`
-    passwords.set(username, password)
-  }
-  return { credentials, passwords }
+  const username = 'Shoaib'
+  const password = randomBytes(24).toString('base64url')
+  const salt = randomBytes(16)
+  const hash = await scrypt(password, salt, 64)
+  credentials.ADMIN_SHOAIB_PASSWORD_HASH = `${salt.toString('hex')}:${hash.toString('hex')}`
+  credentials.ADMIN_ATEEQ_PASSWORD_HASH = `${randomBytes(16).toString('hex')}:${randomBytes(64).toString('hex')}`
+  return { credentials, password }
 }
 
-test('authenticates both configured administrators with separate salted hashes', async () => {
-  const { credentials, passwords } = await setupCredentials()
+test('requires and authenticates only the Shoaib admin credential', async () => {
+  const { credentials, password } = await setupCredentials()
   const admins = loadAdminCredentials(credentials)
 
-  for (const username of ['Ateeq', 'Shoaib']) {
-    assert.equal((await verifyAdminPassword(username.toLowerCase(), passwords.get(username), admins)).username, username)
-    assert.equal(await verifyAdminPassword(username, randomBytes(24).toString('base64url'), admins), null)
-  }
+  assert.deepEqual([...admins.keys()], ['shoaib'])
+  assert.equal((await verifyAdminPassword('shoaib', password, admins)).username, 'Shoaib')
+  assert.equal(await verifyAdminPassword('Ateeq', password, admins), null)
+  assert.equal(await verifyAdminPassword('Shoaib', randomBytes(24).toString('base64url'), admins), null)
+  assert.throws(() => loadAdminCredentials({}), /ADMIN_SHOAIB_PASSWORD_HASH/)
 })
 
-test('signed sessions expire and are invalidated by logout, restart, or a password hash change', async () => {
-  const { credentials, passwords } = await setupCredentials()
+test('only Shoaib sessions remain valid and sessions expire or invalidate after a hash change', async () => {
+  const { credentials, password } = await setupCredentials()
   const admins = loadAdminCredentials(credentials)
   const secret = randomBytes(32).toString('hex')
   const instance = 'test-instance'
   const now = Date.now()
-  const admin = await verifyAdminPassword('Ateeq', passwords.get('Ateeq'), admins)
+  const admin = await verifyAdminPassword('Shoaib', password, admins)
   const token = createAdminSession(admin, secret, instance, now)
   const session = verifyAdminSession(token, admins, secret, instance, new Map(), now + 1)
 
-  assert.equal(session.username, 'Ateeq')
+  assert.equal(session.username, 'Shoaib')
+  const legacyAteeqToken = createAdminSession({ username: 'Ateeq', fingerprint: 'legacy' }, secret, instance, now)
+  assert.equal(verifyAdminSession(legacyAteeqToken, admins, secret, instance, new Map(), now + 1), null)
   assert.equal(verifyAdminSession(token, admins, secret, 'another-instance', new Map(), now + 1), null)
   assert.equal(verifyAdminSession(token, admins, secret, instance, new Map(), now + 8 * 60 * 60 * 1000), null)
   assert.equal(verifyAdminSession(`${token.slice(0, -1)}x`, admins, secret, instance), null)
@@ -56,7 +57,7 @@ test('signed sessions expire and are invalidated by logout, restart, or a passwo
   const newPassword = randomBytes(24).toString('base64url')
   const salt = randomBytes(16)
   const hash = await scrypt(newPassword, salt, 64)
-  credentials.ADMIN_ATEEQ_PASSWORD_HASH = `${salt.toString('hex')}:${hash.toString('hex')}`
+  credentials.ADMIN_SHOAIB_PASSWORD_HASH = `${salt.toString('hex')}:${hash.toString('hex')}`
   assert.equal(verifyAdminSession(token, loadAdminCredentials(credentials), secret, instance), null)
 })
 

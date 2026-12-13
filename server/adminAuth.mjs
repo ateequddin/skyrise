@@ -5,7 +5,7 @@ const scrypt = promisify(scryptCallback)
 const dummySalt = Buffer.alloc(16, 7)
 const dummyHash = Buffer.alloc(64)
 export const adminSessionDurationMs = 8 * 60 * 60 * 1000
-export const adminUsernames = ['Ateeq', 'Shoaib']
+export const adminUsernames = ['Shoaib']
 
 function credentialFingerprint(salt, hash) {
   return createHash('sha256').update(`${salt}:${hash}`).digest('hex')

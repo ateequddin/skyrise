@@ -1,0 +1,12 @@
+.gitignore
+README.md
+package-lock.json
+package.json
+scripts/hash-admin-password.mjs
+server/adminAuth.mjs
+server/database.mjs
+server/googleSheetsStore.mjs
+server/index.mjs
+tests/admin-auth.test.mjs
+tests/google-sheets-store.test.mjs
+vite.config.ts
