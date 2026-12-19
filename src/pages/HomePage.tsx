@@ -88,6 +88,38 @@ export function HomePage() {
           <p className="hero-description">
             {seo.name} works with homeowners and landowners in Hyderabad on house construction, residential construction, villa construction and commercial construction. Planning and design discussions begin with the site, intended use and project requirements.
           </p>
+          <div className="hero-trust-strip" aria-label="Experience and expertise">
+            <div className="hero-trust-item">
+              <div className="hero-trust-head">
+                <svg className="hero-trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M12 6v6l4 2" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="12" cy="12" r="9" />
+                </svg>
+                <strong className="hero-trust-value">14+</strong>
+              </div>
+              <span className="hero-trust-label">Years</span>
+              <p className="hero-trust-desc">Construction experience</p>
+            </div>
+            <div className="hero-trust-item">
+              <div className="hero-trust-head">
+                <svg className="hero-trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M9.5 12.2l1.8 1.8 3.5-3.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <strong className="hero-trust-value hero-trust-value--text">Quality Assured</strong>
+              </div>
+              <p className="hero-trust-desc">Focus on quality checks and execution</p>
+            </div>
+            <div className="hero-trust-item">
+              <div className="hero-trust-head">
+                <svg className="hero-trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M4 20h16M6 20V9l6-4 6 4v11M10 20v-5h4v5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <strong className="hero-trust-value hero-trust-value--text">Residential &amp; Commercial</strong>
+              </div>
+              <p className="hero-trust-desc">Construction expertise</p>
+            </div>
+          </div>
           <button className="button button-dark hero-project-cta" onClick={focusHomeEnquiry} type="button">DISCUSS YOUR PROJECT <ArrowIcon /></button>
           <p className="hero-detail"><span>{seo.profile.location}</span><span aria-hidden="true">·</span><span>Residential · Villa · Commercial</span></p>
         </div>
