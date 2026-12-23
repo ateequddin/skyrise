@@ -127,9 +127,22 @@ export function validateEnquiryPayload(body: Record<string, unknown>) {
   }
 }
 
+function normalizePrivateKey(raw: string | undefined): string {
+  if (!raw) return ''
+  let key = raw.trim()
+  if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+    key = key.slice(1, -1).trim()
+  }
+  key = key.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\r\n/g, '\n')
+  if (!key.includes('-----BEGIN PRIVATE KEY-----') || !key.includes('-----END PRIVATE KEY-----')) {
+    throw new Error('GOOGLE_PRIVATE_KEY is not in valid PEM format.')
+  }
+  return key
+}
+
 async function getAccessToken(): Promise<string> {
   const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim()
-  const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, '\n').trim()
+  const privateKey = normalizePrivateKey(process.env.GOOGLE_PRIVATE_KEY)
 
   if (!clientEmail || !privateKey) {
     throw new Error('Google service account credentials are not configured.')
