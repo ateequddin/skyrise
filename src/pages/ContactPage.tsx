@@ -35,7 +35,7 @@ export function ContactPage() {
         <div className="contact-form-panel">
           <p className="eyebrow">PROJECT ENQUIRY · TWO QUICK STEPS</p>
           <h2>A few details.<br /><em>A clear next step.</em></h2>
-          <p className="form-intro">Choose a project category, then share your name and mobile number. Your enquiry is saved to the company’s lead system when you submit; WhatsApp is optional afterward.</p>
+          <p className="form-intro">Choose a project category, then share your name and mobile number. Your enquiry is saved securely and our team will reach out shortly; WhatsApp is optional afterward.</p>
           <EnquiryForm />
         </div>
       </section>

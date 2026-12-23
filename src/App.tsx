@@ -16,7 +16,6 @@ const FaqPage = lazy(() => import('./pages/FaqPage').then(({ FaqPage: Page }) =>
 const CostEstimatorPage = lazy(() => import('./pages/CostEstimatorPage').then(({ CostEstimatorPage: Page }) => ({ default: Page })))
 const HomeConfiguratorPage = lazy(() => import('./pages/HomeConfiguratorPage').then(({ HomeConfiguratorPage: Page }) => ({ default: Page })))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(({ NotFoundPage: Page }) => ({ default: Page })))
-const AdminPage = lazy(() => import('./pages/AdminPage').then(({ AdminPage: Page }) => ({ default: Page })))
 
 function configuredOrigin() {
   const configuredUrl = import.meta.env.VITE_SITE_URL?.trim()
@@ -183,10 +182,6 @@ function ProjectDetailRoute() {
 
 function App() {
   const { pathname } = useLocation()
-
-  if (pathname.replace(/\/+$/, '') === '/admin') {
-    return <Suspense fallback={<div className="admin-loading" role="status">Loading administration…</div>}><AdminPage /></Suspense>
-  }
 
   return (
     <div className={`site-shell${pathname === '/' ? ' site-shell-home' : ''}`}>

@@ -122,7 +122,11 @@ export function EnquiryForm({ id, ariaLabelledBy, className = '' }: EnquiryFormP
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [savedLeadId, setSavedLeadId] = useState('')
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const submissionIdRef = useRef(crypto.randomUUID())
+  const submissionIdRef = useRef(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+  )
 
   useEffect(() => {
     headingRef.current?.focus()
@@ -143,12 +147,6 @@ export function EnquiryForm({ id, ariaLabelledBy, className = '' }: EnquiryFormP
   }
 
   const location = [answers.locationCategory, answers.locality.trim()].filter(Boolean).join(' · ')
-  const projectDetails = {
-    propertySize: answers.propertySize,
-    timeline: answers.timeline,
-    additionalRequirements: answers.additionalRequirements,
-    planningSummary: answers.planningSummary,
-  }
   const summaryItems = [
     { label: 'Project category', value: answers.projectCategory },
     ...(location ? [{ label: 'Project location', value: location }] : []),
@@ -189,13 +187,16 @@ export function EnquiryForm({ id, ariaLabelledBy, className = '' }: EnquiryFormP
       return
     }
 
+    if (answers.website.trim()) {
+      return
+    }
+
     setIsSubmitting(true)
     setError('')
     try {
-      const response = await fetch('/api/leads', {
+      const response = await fetch('/api/enquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
         body: JSON.stringify({
           submissionId: submissionIdRef.current,
           name: answers.name,
@@ -203,20 +204,22 @@ export function EnquiryForm({ id, ariaLabelledBy, className = '' }: EnquiryFormP
           email: answers.email,
           projectCategory: answers.projectCategory,
           projectLocation: location,
-          projectDetails,
+          propertySize: answers.propertySize,
+          timeline: answers.timeline,
+          additionalRequirements: answers.additionalRequirements,
+          planningSummary: answers.planningSummary,
           sourcePage: routeLocation.pathname,
           website: answers.website,
         }),
       })
-      const result = await response.json() as { leadId?: string; error?: string }
-      if (!response.ok || !result.leadId) {
-        setError(result.error || 'We could not save your enquiry. Your details remain here; please try again.')
+      const result = (await response.json()) as { enquiryId?: string; error?: string }
+      if (!response.ok || !result.enquiryId) {
+        setError(result.error || 'We could not save your enquiry right now. Please try again or use WhatsApp below.')
         return
       }
-      setSavedLeadId(result.leadId)
-    } catch (requestError) {
-      console.error('Lead submission failed:', requestError)
-      setError('We could not reach the enquiry service. Your details remain here; please try again.')
+      setSavedLeadId(result.enquiryId)
+    } catch {
+      setError('We could not reach the enquiry service. Please try again or send your enquiry via WhatsApp below.')
     } finally {
       setIsSubmitting(false)
     }
