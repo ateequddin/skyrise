@@ -168,14 +168,48 @@ async function getAccessToken(): Promise<string> {
   return tokenData.access_token
 }
 
+async function ensureSheetTab(spreadsheetId: string, token: string): Promise<void> {
+  const metaRes = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}?fields=sheets.properties.title`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  )
+  if (!metaRes.ok) {
+    const errBody = await metaRes.text().catch(() => '')
+    throw new Error(`Google Sheets metadata failed (${metaRes.status}): ${errBody.slice(0, 200)}`)
+  }
+  const metaData = (await metaRes.json()) as { sheets?: Array<{ properties?: { title?: string } }> }
+  const exists = metaData.sheets?.some((s) => s.properties?.title === SHEET_TAB)
+  if (!exists) {
+    const createRes = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}:batchUpdate`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          requests: [{ addSheet: { properties: { title: SHEET_TAB } } }],
+        }),
+      },
+    )
+    if (!createRes.ok) {
+      const errBody = await createRes.text().catch(() => '')
+      throw new Error(`Google Sheets tab creation failed (${createRes.status}): ${errBody.slice(0, 200)}`)
+    }
+  }
+}
+
 async function ensureSheetHeaders(spreadsheetId: string, token: string): Promise<void> {
+  await ensureSheetTab(spreadsheetId, token)
   const range = encodeURIComponent(`${SHEET_TAB}!A1:N1`)
   const checkRes = await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${range}`,
     { headers: { Authorization: `Bearer ${token}` } },
   )
   if (!checkRes.ok) {
-    throw new Error(`Google Sheets read failed (${checkRes.status})`)
+    const errBody = await checkRes.text().catch(() => '')
+    throw new Error(`Google Sheets read failed (${checkRes.status}): ${errBody.slice(0, 200)}`)
   }
   const checkData = (await checkRes.json()) as { values?: string[][] }
   if (!checkData.values || checkData.values.length === 0) {
