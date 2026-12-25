@@ -120,6 +120,7 @@ export function HomePage() {
               <p className="hero-trust-desc">Construction expertise</p>
             </div>
           </div>
+          <p className="eyebrow" style={{ marginBottom: '12px' }}>CONSTRUCTION PACKAGES STARTING AT ₹1,699 / SQ. FT.</p>
           <button className="button button-dark hero-project-cta" onClick={focusHomeEnquiry} type="button">DISCUSS YOUR PROJECT <ArrowIcon /></button>
           <p className="hero-detail"><span>{seo.profile.location}</span><span aria-hidden="true">·</span><span>Residential · Villa · Commercial</span></p>
         </div>
@@ -141,6 +142,46 @@ export function HomePage() {
             </div>
             <EnquiryForm id="home-enquiry-form" ariaLabelledBy="home-enquiry-heading" className="home-hero-enquiry-form" />
           </aside>
+        </div>
+      </section>
+
+      <section className="section-pad" id="construction-packages" aria-labelledby="pricing-packages-heading">
+        <div className="section-marker"><span>01</span> / CONSTRUCTION PACKAGES</div>
+        <h2 id="pricing-packages-heading">BUILD YOUR HOME. <em>KNOW YOUR BUDGET.</em></h2>
+        <p>
+          Choose a construction package that matches your requirements. From essential construction to complete interiors and furnishing, explore our available packages.
+        </p>
+        <div>
+          <article className="catalog-row">
+            <span className="catalog-number">01</span>
+            <div>
+              <h3>PACKAGE 01 · ₹1,699 / SQ. FT. — Construction with Materials</h3>
+              <p>Complete civil and structural construction with materials, coordinated by experienced architects and structural engineers with clear legal agreement and material selection.</p>
+            </div>
+            <Link to="/contact?project=Package%2001%20(%E2%82%B91%2C699%2Fsq.ft.)#site-visit" aria-label="Request a Detailed Estimate for Package 01"><ArrowIcon /></Link>
+          </article>
+          <article className="catalog-row">
+            <span className="catalog-number">02</span>
+            <div>
+              <h3>PACKAGE 02 · ₹2,199 / SQ. FT. — Construction + Interior with Materials</h3>
+              <p>End-to-end construction and interior works with materials, bringing structural execution and interior finishes together under one coordinated team.</p>
+            </div>
+            <Link to="/contact?project=Package%2002%20(%E2%82%B92%2C199%2Fsq.ft.)#site-visit" aria-label="Request a Detailed Estimate for Package 02"><ArrowIcon /></Link>
+          </article>
+          <article className="catalog-row">
+            <span className="catalog-number">03</span>
+            <div>
+              <h3>PACKAGE 03 · ₹2,599 / SQ. FT. — Construction + Interior + Furniture with Materials</h3>
+              <p>Comprehensive turnkey construction, interior works, and furniture with materials, ready for handover.</p>
+            </div>
+            <Link to="/contact?project=Package%2003%20(%E2%82%B92%2C599%2Fsq.ft.)#site-visit" aria-label="Request a Detailed Estimate for Package 03"><ArrowIcon /></Link>
+          </article>
+        </div>
+        <p style={{ marginTop: '24px', fontSize: '12px', color: 'var(--muted)' }}>
+          Prices are indicative and subject to project specifications, site conditions, built-up area, material selections and final quotation.
+        </p>
+        <div style={{ marginTop: '20px' }}>
+          <Link className="button button-dark" to="/contact#site-visit">Request a Detailed Estimate <ArrowIcon /></Link>
         </div>
       </section>
 

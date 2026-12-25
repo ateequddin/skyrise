@@ -57,6 +57,7 @@ const landingContent: Record<ServiceLandingKey, ServiceLandingContent> = {
     materialNote:
       'We discuss cement, reinforcement steel, aggregates, waterproofing systems, and finishing specifications upfront so quality expectations are aligned before work begins.',
     relatedLinks: [
+      { label: 'View Construction Packages (Starting at ₹1,699 / sq. ft.)', to: '/#construction-packages' },
       { label: 'Read the Construction Planning Guide', to: '/construction-guide' },
       { label: 'Organise Requirements in the Cost Estimator', to: '/construction-cost-estimator' },
       { label: 'Build Your Home Brief in the Configurator', to: '/home-configurator' },
@@ -92,6 +93,7 @@ const landingContent: Record<ServiceLandingKey, ServiceLandingContent> = {
     materialNote:
       'Material samples and brand specifications for structural and finishing items are reviewed and confirmed with the homeowner prior to procurement.',
     relatedLinks: [
+      { label: 'View Construction Packages (Starting at ₹1,699 / sq. ft.)', to: '/#construction-packages' },
       { label: 'Explore House Construction in Hyderabad', to: '/house-construction-in-hyderabad' },
       { label: 'Build Your Home Brief in the Configurator', to: '/home-configurator' },
       { label: 'Read Construction FAQs', to: '/faqs' },
@@ -127,6 +129,7 @@ const landingContent: Record<ServiceLandingKey, ServiceLandingContent> = {
     materialNote:
       'Structural concrete grades, steel specifications, and commercial-grade finishes are documented clearly in the project scope.',
     relatedLinks: [
+      { label: 'View Construction Packages (Starting at ₹1,699 / sq. ft.)', to: '/#construction-packages' },
       { label: 'Organise Commercial Scope in Cost Estimator', to: '/construction-cost-estimator' },
       { label: 'View All Construction Services', to: '/services' },
       { label: 'Read Construction FAQs', to: '/faqs' },
@@ -162,7 +165,9 @@ const landingContent: Record<ServiceLandingKey, ServiceLandingContent> = {
     materialNote:
       'We recommend tested waterproofing, plumbing, and electrical materials suited to retrofit conditions to prevent recurring maintenance issues.',
     relatedLinks: [
+      { label: 'View Construction Packages (Starting at ₹1,699 / sq. ft.)', to: '/#construction-packages' },
       { label: 'Explore House Construction in Hyderabad', to: '/house-construction-in-hyderabad' },
+      { label: 'View Construction Packages (Starting at ₹1,699 / sq. ft.)', to: '/#construction-packages' },
       { label: 'Read the Construction Planning Guide', to: '/construction-guide' },
       { label: 'Read Construction FAQs', to: '/faqs' },
       { label: 'Request a Site Visit', to: '/contact#site-visit' },

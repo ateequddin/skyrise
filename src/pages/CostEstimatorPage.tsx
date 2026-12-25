@@ -151,6 +151,7 @@ export function CostEstimatorPage() {
           <span className="estimator-note-index">01 / 02</span>
           <p>Two short steps gather your location, areas, construction scope and preferences—without pretending to replace a quotation.</p>
           <Link to="/construction-guide">Read the planning guide <ArrowIcon /></Link>
+          <Link to="/#construction-packages" style={{ marginTop: '8px', display: 'inline-flex' }}>View indicative packages (from ₹1,699 / sq. ft.) <ArrowIcon /></Link>
         </aside>
       </header>
 
