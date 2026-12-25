@@ -78,6 +78,26 @@
       "name": "Home Configurator",
       "title": "Home Requirement Configurator | The Sky Rise Constructions",
       "description": "Organise your home, room, floor, area, style and feature requirements into an editable project brief."
+    },
+    "/house-construction-in-hyderabad": {
+      "name": "House Construction in Hyderabad",
+      "title": "Independent House Construction in Hyderabad | The Sky Rise Constructions",
+      "description": "Independent house and residential building construction in Hyderabad by The Sky Rise Constructions. Planning, structural engineering and turnkey execution. Request a site visit."
+    },
+    "/villa-construction-in-hyderabad": {
+      "name": "Villa Construction in Hyderabad",
+      "title": "Villa Construction in Hyderabad | The Sky Rise Constructions",
+      "description": "Custom villa construction in Hyderabad with architectural coordination, structural engineering and quality site supervision. Request a site visit with The Sky Rise Constructions."
+    },
+    "/commercial-building-construction-in-hyderabad": {
+      "name": "Commercial Building Construction in Hyderabad",
+      "title": "Commercial Building Construction in Hyderabad | The Sky Rise Constructions",
+      "description": "Commercial building, office and retail construction in Hyderabad by The Sky Rise Constructions. Civil, structural and turnkey execution. Request a site visit."
+    },
+    "/home-renovation-in-hyderabad": {
+      "name": "Home Renovation in Hyderabad",
+      "title": "Home Renovation & Remodelling in Hyderabad | The Sky Rise Constructions",
+      "description": "Home renovation, structural remodelling and interior upgrades in Hyderabad by The Sky Rise Constructions. Request a site visit to discuss your property."
     }
   },
   "notFound": {

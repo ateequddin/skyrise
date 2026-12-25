@@ -40,12 +40,32 @@ export function ServicesPage() {
           <p>See how thoughtful planning and construction can transform a space. Explore the difference between an unfinished structure and a refined living environment.</p>
         </div>
         <BeforeAfterSlider />
+        <section className="section-pad" aria-labelledby="hyderabad-guides-heading">
+        <div className="section-marker"><span>04</span> / HYDERABAD SERVICE GUIDES</div>
+        <h2 id="hyderabad-guides-heading">Explore dedicated<br /><em>Hyderabad construction guides.</em></h2>
+        <div className="faq-related-links">
+          <Link to="/house-construction-in-hyderabad"><span>01</span>House Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/villa-construction-in-hyderabad"><span>02</span>Villa Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/commercial-building-construction-in-hyderabad"><span>03</span>Commercial Building Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/home-renovation-in-hyderabad"><span>04</span>Home Renovation in Hyderabad <ArrowIcon /></Link>
+        </div>
       </section>
+    </section>
       <FounderIntroduction eyebrow="THE FOUNDER" />
       <section className="services-intro section-pad">
         <div className="section-marker"><span>01</span> / THE SCOPE</div>
         <div><p className="eyebrow">FROM AN IDEA TO A BUILT SPACE</p><h2>Different projects.<br /><em>One considered approach.</em></h2><p>Every project has its own requirements. Explore the services below, then tell us what you are planning so we can discuss the right next step.</p></div>
+        <section className="section-pad" aria-labelledby="hyderabad-guides-heading">
+        <div className="section-marker"><span>04</span> / HYDERABAD SERVICE GUIDES</div>
+        <h2 id="hyderabad-guides-heading">Explore dedicated<br /><em>Hyderabad construction guides.</em></h2>
+        <div className="faq-related-links">
+          <Link to="/house-construction-in-hyderabad"><span>01</span>House Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/villa-construction-in-hyderabad"><span>02</span>Villa Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/commercial-building-construction-in-hyderabad"><span>03</span>Commercial Building Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/home-renovation-in-hyderabad"><span>04</span>Home Renovation in Hyderabad <ArrowIcon /></Link>
+        </div>
       </section>
+    </section>
       <section className="service-catalog service-catalog-horizontal" aria-label="Scope of services">
         <ServiceGroup range="01—03" title="Building" summary="Homes, villas and commercial projects." items={services.slice(0, 3)} />
         <ServiceGroup range="04—06" title="Renewal & engineering" summary="Existing spaces, civil and structural scope." items={services.slice(3, 6)} />
@@ -54,7 +74,17 @@ export function ServicesPage() {
           <div><p className="eyebrow eyebrow-light">A PROJECT-SPECIFIC CONVERSATION</p><p>Share what you are planning through the guided enquiry.</p></div>
           <GuidedEnquiryTrigger className="button button-light">Start a project enquiry <ArrowIcon /></GuidedEnquiryTrigger>
         </div>
+        <section className="section-pad" aria-labelledby="hyderabad-guides-heading">
+        <div className="section-marker"><span>04</span> / HYDERABAD SERVICE GUIDES</div>
+        <h2 id="hyderabad-guides-heading">Explore dedicated<br /><em>Hyderabad construction guides.</em></h2>
+        <div className="faq-related-links">
+          <Link to="/house-construction-in-hyderabad"><span>01</span>House Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/villa-construction-in-hyderabad"><span>02</span>Villa Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/commercial-building-construction-in-hyderabad"><span>03</span>Commercial Building Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/home-renovation-in-hyderabad"><span>04</span>Home Renovation in Hyderabad <ArrowIcon /></Link>
+        </div>
       </section>
+    </section>
     </PageShell>
   )
 }
@@ -77,6 +107,16 @@ function ServiceGroup({ range, title, summary, items }: {
       <div className="service-group-rows">
         {items.map((service) => <ServiceRow key={service.number} {...service} />)}
       </div>
+      <section className="section-pad" aria-labelledby="hyderabad-guides-heading">
+        <div className="section-marker"><span>04</span> / HYDERABAD SERVICE GUIDES</div>
+        <h2 id="hyderabad-guides-heading">Explore dedicated<br /><em>Hyderabad construction guides.</em></h2>
+        <div className="faq-related-links">
+          <Link to="/house-construction-in-hyderabad"><span>01</span>House Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/villa-construction-in-hyderabad"><span>02</span>Villa Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/commercial-building-construction-in-hyderabad"><span>03</span>Commercial Building Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/home-renovation-in-hyderabad"><span>04</span>Home Renovation in Hyderabad <ArrowIcon /></Link>
+        </div>
+      </section>
     </section>
   )
 }

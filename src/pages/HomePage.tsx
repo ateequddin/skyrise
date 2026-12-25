@@ -293,6 +293,20 @@ export function HomePage() {
         <button className="button button-dark" onClick={focusHomeEnquiry} type="button">Start a guided enquiry <ArrowIcon /></button>
       </section>
 
+      <section className="section-pad" aria-labelledby="hyderabad-service-area-heading">
+        <div className="section-marker"><span>07</span> / HYDERABAD SERVICE AREA</div>
+        <h2 id="hyderabad-service-area-heading">Construction services across<br /><em>Hyderabad &amp; Telangana.</em></h2>
+        <p>
+          Based in Upperpally, Rajendra Nagar Road, Hyderabad, {seo.name} works with homeowners, landowners, and commercial property owners across Hyderabad on residential, villa, commercial, and renovation projects.
+        </p>
+        <div className="faq-related-links">
+          <Link to="/house-construction-in-hyderabad"><span>01</span>House Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/villa-construction-in-hyderabad"><span>02</span>Villa Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/commercial-building-construction-in-hyderabad"><span>03</span>Commercial Building Construction in Hyderabad <ArrowIcon /></Link>
+          <Link to="/home-renovation-in-hyderabad"><span>04</span>Home Renovation in Hyderabad <ArrowIcon /></Link>
+        </div>
+      </section>
+
       <HomePhotoGallery />
     </PageShell>
   )

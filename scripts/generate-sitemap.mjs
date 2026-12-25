@@ -50,15 +50,50 @@ for (const field of ['title', 'description']) {
   }
 }
 
+const serviceLandingDetails = {
+  '/house-construction-in-hyderabad': {
+    name: 'House Construction in Hyderabad',
+    description: 'Independent house and residential building construction in Hyderabad, from plot planning and structural engineering to finishing and handover.',
+  },
+  '/villa-construction-in-hyderabad': {
+    name: 'Villa Construction in Hyderabad',
+    description: 'Custom villa construction in Hyderabad with architectural coordination, civil engineering, and quality site supervision.',
+  },
+  '/commercial-building-construction-in-hyderabad': {
+    name: 'Commercial Building Construction in Hyderabad',
+    description: 'Commercial building, office, and retail space construction in Hyderabad guided by structural standards and project timelines.',
+  },
+  '/home-renovation-in-hyderabad': {
+    name: 'Home Renovation in Hyderabad',
+    description: 'Home renovation, structural remodelling, and interior upgrades for existing properties across Hyderabad.',
+  },
+}
+
 function jsonLd(page, canonical, path, isNotFound = false) {
   const organizationId = siteOrigin ? `${siteOrigin}/#organization` : undefined
   const websiteId = siteOrigin ? `${siteOrigin}/#website` : undefined
   const breadcrumbId = canonical ? `${canonical}#breadcrumb` : undefined
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${config.address.streetAddress}, ${config.address.addressLocality}, ${config.address.addressRegion} ${config.address.postalCode}, India`)}`
   const organization = {
     '@type': 'GeneralContractor',
     ...(organizationId ? { '@id': organizationId } : {}),
     name: config.name,
     telephone: config.telephone,
+    foundingDate: '2014-06',
+    founder: {
+      '@type': 'Person',
+      name: config.profile.founder.name,
+      jobTitle: config.profile.founder.role,
+    },
+    areaServed: {
+      '@type': 'City',
+      name: 'Hyderabad',
+      containedInPlace: {
+        '@type': 'State',
+        name: 'Telangana',
+      },
+    },
+    hasMap: mapUrl,
     address: { '@type': 'PostalAddress', ...config.address },
     ...(siteOrigin ? { url: siteOrigin, logo: absoluteUrl(config.logoPath) } : {}),
   }
@@ -69,6 +104,7 @@ function jsonLd(page, canonical, path, isNotFound = false) {
     publisher: organizationId ? { '@id': organizationId } : organization,
     inLanguage: 'en-IN',
   }
+  const serviceLanding = serviceLandingDetails[path]
   const webPage = {
     '@type': 'WebPage',
     ...(canonical ? { '@id': `${canonical}#webpage`, url: canonical } : {}),
@@ -83,7 +119,17 @@ function jsonLd(page, canonical, path, isNotFound = false) {
         name: service.title,
         description: service.description,
         provider: organizationId ? { '@id': organizationId } : organization,
+        areaServed: 'Hyderabad, Telangana',
       })),
+    } : {}),
+    ...(serviceLanding ? {
+      mainEntity: {
+        '@type': 'Service',
+        name: serviceLanding.name,
+        description: serviceLanding.description,
+        provider: organizationId ? { '@id': organizationId } : organization,
+        areaServed: 'Hyderabad, Telangana',
+      },
     } : {}),
   }
   const graph = [organization, website, webPage]
@@ -145,10 +191,19 @@ const marker = /<!-- ROUTE_SEO_START -->[\s\S]*?<!-- ROUTE_SEO_END -->/
 if (!marker.test(template)) {
   throw new Error('Could not find route metadata markers in the built index.html.')
 }
-const renderPage = (page, path, options) => template.replace(
-  marker,
-  `<!-- ROUTE_SEO_START -->\n    ${routeMetadata(page, path, options)}\n    <!-- ROUTE_SEO_END -->`,
-)
+const { render: renderServiceLanding } = await import(new URL('../dist-ssr/entry-server.js', import.meta.url).href)
+
+const renderPage = (page, path, options) => {
+  let html = template.replace(
+    marker,
+    `<!-- ROUTE_SEO_START -->\n    ${routeMetadata(page, path, options)}\n    <!-- ROUTE_SEO_END -->`,
+  )
+  if (serviceLandingDetails[path]) {
+    const appHtml = renderServiceLanding(path)
+    html = html.replace('<div id="root"></div>', `<div id="root">${appHtml}</div>`)
+  }
+  return html
+}
 
 await writeFile('dist/index.html', renderPage(config.pages['/'], '/'), 'utf8')
 for (const page of allRoutes.filter((item) => item.path !== '/')) {

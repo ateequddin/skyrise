@@ -15,6 +15,7 @@ const ConstructionGuidePage = lazy(() => import('./pages/ConstructionGuidePage')
 const FaqPage = lazy(() => import('./pages/FaqPage').then(({ FaqPage: Page }) => ({ default: Page })))
 const CostEstimatorPage = lazy(() => import('./pages/CostEstimatorPage').then(({ CostEstimatorPage: Page }) => ({ default: Page })))
 const HomeConfiguratorPage = lazy(() => import('./pages/HomeConfiguratorPage').then(({ HomeConfiguratorPage: Page }) => ({ default: Page })))
+const ServiceLandingPage = lazy(() => import('./pages/ServiceLandingPage').then(({ ServiceLandingPage: Page }) => ({ default: Page })))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(({ NotFoundPage: Page }) => ({ default: Page })))
 
 function configuredOrigin() {
@@ -51,11 +52,27 @@ function structuredData(title: string, description: string, canonicalHref: strin
   const organizationId = origin ? `${origin}/#organization` : undefined
   const websiteId = origin ? `${origin}/#website` : undefined
   const breadcrumbId = canonicalHref ? `${canonicalHref}#breadcrumb` : undefined
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${seo.address.streetAddress}, ${seo.address.addressLocality}, ${seo.address.addressRegion} ${seo.address.postalCode}, India`)}`
   const organization = {
     '@type': 'GeneralContractor',
     ...(organizationId ? { '@id': organizationId } : {}),
     name: seo.name,
     telephone: seo.telephone,
+    foundingDate: '2014-06',
+    founder: {
+      '@type': 'Person',
+      name: seo.profile.founder.name,
+      jobTitle: seo.profile.founder.role,
+    },
+    areaServed: {
+      '@type': 'City',
+      name: 'Hyderabad',
+      containedInPlace: {
+        '@type': 'State',
+        name: 'Telangana',
+      },
+    },
+    hasMap: mapUrl,
     address: {
       '@type': 'PostalAddress',
       ...seo.address,
@@ -202,6 +219,10 @@ function App() {
             <Route path="/faqs" element={<FaqPage />} />
             <Route path="/construction-cost-estimator" element={<CostEstimatorPage />} />
             <Route path="/home-configurator" element={<HomeConfiguratorPage />} />
+            <Route path="/house-construction-in-hyderabad" element={<ServiceLandingPage routePath="/house-construction-in-hyderabad" />} />
+            <Route path="/villa-construction-in-hyderabad" element={<ServiceLandingPage routePath="/villa-construction-in-hyderabad" />} />
+            <Route path="/commercial-building-construction-in-hyderabad" element={<ServiceLandingPage routePath="/commercial-building-construction-in-hyderabad" />} />
+            <Route path="/home-renovation-in-hyderabad" element={<ServiceLandingPage routePath="/home-renovation-in-hyderabad" />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>

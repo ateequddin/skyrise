@@ -77,7 +77,7 @@ function hasProvidedValue(value: string) {
 
 function initialAnswers(routeState: unknown): EnquiryAnswers {
   const handoff = readPlanningHandoff(routeState)
-  const requestedProject = new URLSearchParams(window.location.search).get('project')?.trim() ?? ''
+  const requestedProject = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('project')?.trim() ?? '') : ''
   const projectType = handoff?.projectType ?? requestedProject
   const summary = handoff?.items
     .filter(({ value }) => hasProvidedValue(value))
