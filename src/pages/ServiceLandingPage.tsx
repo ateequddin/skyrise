@@ -15,6 +15,8 @@ interface ServiceLandingContent {
   title: string
   titleEmphasis: string
   description: string
+  image: string
+  imageAlt: string
   overviewHeading: string
   overviewBody: string
   scopeItems: { title: string; detail: string }[]
@@ -32,6 +34,8 @@ const landingContent: Record<ServiceLandingKey, ServiceLandingContent> = {
     titleEmphasis: 'in Hyderabad.',
     description:
       'From plot evaluation and architectural planning to structural execution and handover, The Sky Rise Constructions builds durable independent houses across Hyderabad.',
+    image: 'https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/Residential.png',
+    imageAlt: 'Illustrative residential house architecture in Hyderabad',
     overviewHeading: 'Thoughtful residential construction shaped around your plot and family needs',
     overviewBody:
       'Building an independent house in Hyderabad requires coordinating plot dimensions, local setback norms, soil conditions, structural engineering, and finishing selections. We work closely with homeowners from early planning through site supervision so every stage is clear and accountable.',
@@ -66,6 +70,8 @@ const landingContent: Record<ServiceLandingKey, ServiceLandingContent> = {
     titleEmphasis: 'in Hyderabad.',
     description:
       'Bespoke villa construction in Hyderabad with coordinated architectural design, structural engineering, and disciplined site execution.',
+    image: 'https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/WhatsApp%20Image%202026-12-11%20at%206.02.45%20PM.jpeg',
+    imageAlt: 'Illustrative villa architectural design in Hyderabad',
     overviewHeading: 'Custom villas built with engineering rigour and architectural clarity',
     overviewBody:
       'Villa projects often involve larger spans, double-height spaces, landscaped setbacks, and custom interior finishes. The Sky Rise Constructions coordinates structural engineering, civil execution, and finishing teams to deliver villas across Hyderabad.',
@@ -99,6 +105,8 @@ const landingContent: Record<ServiceLandingKey, ServiceLandingContent> = {
     titleEmphasis: 'in Hyderabad.',
     description:
       'Reliable civil and structural execution for commercial buildings, offices, and retail spaces across Hyderabad.',
+    image: 'https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/Commercial.png',
+    imageAlt: 'Illustrative commercial building architecture in Hyderabad',
     overviewHeading: 'Functional commercial spaces built for durability and operational clarity',
     overviewBody:
       'Commercial construction demands disciplined scheduling, structural load planning, and practical coordination of utilities, parking, and circulation. We work with property owners and businesses in Hyderabad to execute commercial buildings with clear milestones.',
@@ -132,6 +140,8 @@ const landingContent: Record<ServiceLandingKey, ServiceLandingContent> = {
     titleEmphasis: 'in Hyderabad.',
     description:
       'Structural remodelling, floor additions, waterproofing, and interior upgrades for existing homes in Hyderabad.',
+    image: 'https://raw.githubusercontent.com/ateequddin/hello-world/refs/heads/master/Renovation.png',
+    imageAlt: 'Illustrative home renovation and interior architecture in Hyderabad',
     overviewHeading: 'Practical renovation planning for existing homes and apartments',
     overviewBody:
       'Renovating an existing home requires careful assessment of the current structure, plumbing lines, electrical wiring, and dampness issues before making layout or aesthetic changes. We help Hyderabad homeowners plan and execute renovations safely.',
@@ -173,6 +183,9 @@ export function ServiceLandingPage({ routePath }: { routePath: ServiceLandingKey
         label={content.label}
         title={<>{content.title}<br /><em>{content.titleEmphasis}</em></>}
         description={content.description}
+        image={content.image}
+        imageAlt={content.imageAlt}
+        imageCaption="Illustrative architectural photography · Not a Sky Rise project"
         action={<Link className="button button-dark" to="#service-enquiry">Request a site visit <ArrowIcon /></Link>}
       />
 
@@ -182,46 +195,59 @@ export function ServiceLandingPage({ routePath }: { routePath: ServiceLandingKey
         <p>{content.overviewBody}</p>
       </section>
 
-      <section className="section-pad">
+      <section className="section-pad" style={{ paddingTop: 0 }}>
         <div className="section-marker"><span>02</span> / SCOPE &amp; PROCESS</div>
         <h2>How we approach your project</h2>
-        <div className="services-grid">
+        <div>
           {content.scopeItems.map((item, idx) => (
-            <article className="service-card" key={item.title}>
-              <span className="service-number">{String(idx + 1).padStart(2, '0')}</span>
-              <h3>{item.title}</h3>
-              <p>{item.detail}</p>
+            <article className="catalog-row" key={item.title}>
+              <span className="catalog-number">{String(idx + 1).padStart(2, '0')}</span>
+              <div>
+                <h3>{item.title}</h3>
+                <p>{item.detail}</p>
+              </div>
+              <Link to="#service-enquiry" aria-label={`Enquire about ${item.title}`}><ArrowIcon /></Link>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="section-pad">
+      <section className="section-pad" style={{ paddingTop: 0 }}>
         <div className="section-marker"><span>03</span> / PLANNING, COST FACTORS &amp; MATERIALS</div>
         <h2>Key considerations before you build</h2>
-        <div className="services-grid">
-          <article className="service-card">
-            <h3>What influences project cost</h3>
-            <ul>
-              {content.costFactors.map((factor) => (
-                <li key={factor}>{factor}</li>
-              ))}
-            </ul>
+        <div>
+          <article className="catalog-row">
+            <span className="catalog-number">01</span>
+            <div>
+              <h3>What influences project cost</h3>
+              <p>{content.costFactors.join(' · ')}.</p>
+            </div>
+            <Link to="/construction-cost-estimator" aria-label="Open cost estimator"><ArrowIcon /></Link>
           </article>
-          <article className="service-card">
-            <h3>Project timelines</h3>
-            <p>{content.timelineNote}</p>
+          <article className="catalog-row">
+            <span className="catalog-number">02</span>
+            <div>
+              <h3>Project timelines</h3>
+              <p>{content.timelineNote}</p>
+            </div>
+            <Link to="/construction-guide" aria-label="Read construction guide"><ArrowIcon /></Link>
           </article>
-          <article className="service-card">
-            <h3>Material &amp; quality standards</h3>
-            <p>{content.materialNote}</p>
+          <article className="catalog-row">
+            <span className="catalog-number">03</span>
+            <div>
+              <h3>Material &amp; quality standards</h3>
+              <p>{content.materialNote}</p>
+            </div>
+            <Link to="/faqs" aria-label="Read construction FAQs"><ArrowIcon /></Link>
           </article>
         </div>
       </section>
 
-      <section className="section-pad">
-        <div className="section-marker"><span>04</span> / HELPFUL RESOURCES</div>
-        <h2>Plan your next step</h2>
+      <section className="faq-related">
+        <div>
+          <p className="eyebrow eyebrow-light">HELPFUL RESOURCES</p>
+          <h2>Plan your next<br /><em>decision clearer.</em></h2>
+        </div>
         <div className="faq-related-links">
           {content.relatedLinks.map((item, idx) => (
             <Link key={item.to} to={item.to}>
@@ -233,7 +259,7 @@ export function ServiceLandingPage({ routePath }: { routePath: ServiceLandingKey
 
       <section className="contact-layout section-pad" id="service-enquiry">
         <div className="contact-sidebar">
-          <div className="section-marker"><span>05</span> / REQUEST A SITE VISIT</div>
+          <div className="section-marker"><span>04</span> / REQUEST A SITE VISIT</div>
           <div className="contact-card">
             <p className="eyebrow">CALL</p><a href={telephoneHref}>{seo.telephone}</a>
             <p className="eyebrow">WHATSAPP</p><a href={whatsappHref} target="_blank" rel="noreferrer">Message on WhatsApp <ArrowIcon /></a>
